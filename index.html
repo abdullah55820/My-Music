@@ -3051,9 +3051,25 @@ function buildWave(v){
     const n=queue.length;nbSong=queue[(idx+dir+n)%n];
     if(nbSong){const u=thumbOf(nbSong);if(pb2.getAttribute('src')!==u)pb2.src=u;if(!tintCache[nbSong.videoId])try{sampleTint(nbSong)}catch(e){}}
   }
+  /* the title / artist change live with the drag, like the background: they fade out, and past half-way the neighbour's text fades in */
+  const pT=$('pTitle'),pA=$('pArtist');let txtNb=false;
+  function txt(p){
+    if(!nbSong)return;
+    const n=p>=.5;
+    if(n!==txtNb){
+      txtNb=n;const v=n?nbSong:queue[idx];
+      pT.textContent=sName(v)||'Unknown Song';pA.textContent=v.author||(v.local?'My Files':'YouTube');
+    }
+    const o=Math.min(1,Math.abs(2*p-1)*1.4);
+    pT.style.opacity=pA.style.opacity=String(o);
+  }
+  function txtReset(){
+    pT.style.opacity=pA.style.opacity='';
+    if(txtNb){txtNb=false;const v=queue[idx];if(v){pT.textContent=sName(v)||'Unknown Song';pA.textContent=v.author||(v.local?'My Files':'YouTube')}}
+  }
   function follow(p){
     if(!pb2||!nbSong)return;
-    p=Math.max(0,Math.min(1,p));
+    p=Math.max(0,Math.min(1,p));txt(p);
     pb2.style.transition='none';pb2.style.opacity=String(p);
     const a=rgb(auroraTone(curTint)),nt=tintCache[nbSong.videoId],b=nt&&rgb(auroraTone(nt));
     if(!a||!b)return;
@@ -3074,6 +3090,7 @@ function buildWave(v){
       },280);
     }else{
       try{paintTint(curTint)}catch(e){}
+      txtReset();
     }
     nbDir=0;
   }
@@ -3092,6 +3109,7 @@ function buildWave(v){
       try{const im=$('pThumb'),u=thumbOf(v);if(im.getAttribute('src')!==u)im.src=u}catch(e){}
       els.forEach(e=>e.style.transition='none');
       put(0);
+      txtNb=false;pT.style.opacity=pA.style.opacity='';
       playAt(target);
       requestAnimationFrame(()=>requestAnimationFrame(()=>{clear();busy=false}));
     },270);
