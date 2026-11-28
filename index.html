@@ -4294,6 +4294,8 @@ async function loadArtist(){
   const ctl=new AbortController();st.ctl=ctl;
   const list=$('avList');
   let added=0,tries=0,failed=false;
+  const tkey=t=>String(t).toLowerCase().replace(/[\(\[\{][^\)\]\}]*[\)\]\}]/g,' ').replace(/\b(official|video|videos|audio|lyrical|lyrics|lyric|full|song|songs|hd|4k|1080p|new|latest|version|music|mv)\b/g,' ').replace(/[^a-z0-9\u0980-\u09ff\u0900-\u097f]/g,'');
+  const seenT=new Set(st.videos.map(v=>tkey(sName(v)||'')));
   while(st.tasks.length&&added<12&&tries<4){
     const [q,pg]=st.tasks[0];tries++;
     const data=await fetchSongs(q,pg,ctl);
@@ -4305,6 +4307,9 @@ async function loadArtist(){
       const title=sName(v)||'';
       if(/\b(live|concert|interview|podcast|reaction|review|making of|behind the scenes|press conference)\b/i.test(title))return;
       if(st.seen.has(key(v)))return;
+      /* same song uploaded again (lyrical / audio / official video / another channel) counts as a repeat */
+      const tk=tkey(title);
+      if(tk.length>2){if(seenT.has(tk)){st.seen.add(key(v));return}seenT.add(tk)}
       st.seen.add(key(v));st.fresh.push(key(v));
       st.videos.push(v);
       list.appendChild(avRow(v,st.videos.length-1));
