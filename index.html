@@ -728,7 +728,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 /* circular cover + neighbours peeking in */
 :root[data-pstyle=aurora] .az{--d:min(78cqw,100cqh,460px);overflow:visible}
 :root[data-pstyle=aurora] .art{width:var(--d);border-radius:50%;box-shadow:0 18px 44px rgba(30,30,70,.28)}
-:root[data-pstyle=aurora] .art.paused{transform:translate3d(0,0,0) scale(.9);box-shadow:0 10px 26px rgba(30,30,70,.22)}
+:root[data-pstyle=aurora] .art.paused{transform:translate3d(0,0,0);box-shadow:0 18px 44px rgba(30,30,70,.28)}
+:root[data-pstyle=aurora] .art{transition:none}
 :root[data-pstyle=aurora] .apk{display:block;position:absolute;top:50%;left:50%;width:var(--d);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#d8d8e4;opacity:.92;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:0;box-shadow:0 10px 30px rgba(30,30,70,.18)}
 :root[data-pstyle=aurora] .apk img{width:100%;height:100%;object-fit:cover;display:block}
 :root[data-pstyle=aurora] .apk.l{transform:translate(calc(-50% - var(--d) - 34px),-50%)}
@@ -3075,9 +3076,10 @@ function buildWave(v){
     if(!a||!b)return;
     const c='rgb('+[0,1,2].map(i=>Math.round(a[i]+(b[i]-a[i])*p)).join(',')+')';
     const st=document.documentElement.style;
-    st.backgroundColor=c;setThemeColor(c);
+    st.backgroundColor=c;
     const P=$('player');P.style.backgroundColor=c;P.style.setProperty('--at',c);
-    const tf=$('topfade');if(tf)tf.style.setProperty('--pt',c);
+    const now=performance.now();
+    if(now-(follow.t||0)>90){follow.t=now;setThemeColor(c);const tf=$('topfade');if(tf)tf.style.setProperty('--pt',c)}
   }
   function settle(commit){
     if(!pb2)return;
@@ -3142,8 +3144,8 @@ function buildWave(v){
       playAt((idx+dir+n)%n);
     }
     dx=x;
-    setNb(x<0?1:-1);follow(Math.abs(x)/dist());
-    if(!raf)raf=requestAnimationFrame(()=>{raf=0;put(dx)});
+    setNb(x<0?1:-1);
+    if(!raf)raf=requestAnimationFrame(()=>{raf=0;put(dx);follow(Math.abs(dx)/dist())});
     if(e.cancelable)e.preventDefault();
     e.stopPropagation();
   },{passive:false});
