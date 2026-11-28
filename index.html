@@ -3114,12 +3114,6 @@ function buildWave(v){
     }
     dx=mx;
     setNb(mx<0?1:-1);follow(Math.abs(mx)/dist());
-    /* half-way: the song changes right away, the finger does not have to be lifted */
-    if(Math.abs(mx)>dist()*.5){
-      if(raf){cancelAnimationFrame(raf);raf=0}
-      const dir=mx<0?1:-1;s=null;busy=false;put(mx);void art.offsetWidth;slide(dir);
-      if(e.cancelable)e.preventDefault();e.stopPropagation();return;
-    }
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;put(dx)});
     if(e.cancelable)e.preventDefault();
     e.stopPropagation();
