@@ -730,6 +730,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=aurora] .art{width:var(--d);border-radius:50%;box-shadow:0 18px 44px rgba(30,30,70,.28)}
 :root[data-pstyle=aurora] .art.paused{transform:translate3d(0,0,0);box-shadow:0 18px 44px rgba(30,30,70,.28)}
 :root[data-pstyle=aurora] .art{transition:none}
+:root[data-pstyle=aurora] .art,:root[data-pstyle=aurora] .art.paused{transform:none!important}
 :root[data-pstyle=aurora] .apk{display:block;position:absolute;top:50%;left:50%;width:var(--d);aspect-ratio:1;border-radius:50%;overflow:hidden;background:#d8d8e4;opacity:.92;pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent;z-index:0;box-shadow:0 10px 30px rgba(30,30,70,.18)}
 :root[data-pstyle=aurora] .apk img{width:100%;height:100%;object-fit:cover;display:block}
 :root[data-pstyle=aurora] .apk.l{transform:translate(calc(-50% - var(--d) - 34px),-50%)}
@@ -3036,7 +3037,7 @@ function buildWave(v){
 /* Aurora: swipe the cover left / right (or tap a side cover) to change the song */
 (function(){
   const art=$('art'),L=$('apkL'),R=$('apkR'),az=$('az');
-  let s=null,raf=0,dx=0,busy=false,off=0;
+  let s=null,raf=0,dx=0,busy=false,off=0,lidx=null,pt=0;
   const portrait=()=>matchMedia('(orientation:portrait) and (max-width:767px)').matches;
   const live=()=>S.pstyle==='aurora'&&portrait()&&mode==='full'&&queue.length>1&&idx>=0&&!az.classList.contains('lyon')&&!az.classList.contains('vid');
   const els=[art,L,R];
@@ -3135,13 +3136,20 @@ function buildWave(v){
     let x=mx+off;
     /* past half-way the song really changes - the finger may stay down and keep dragging */
     if(Math.abs(x)>dist()*.5){
-      const dir=x<0?1:-1,n=queue.length,v=queue[(idx+dir+n)%n];
-      try{const u=thumbOf(v);if(pb2&&pb2.getAttribute('src')!==u)pb2.src=u;if(pb&&u&&pb.getAttribute('src')!==u)pb.src=u}catch(e2){}
+      const dir=x<0?1:-1,n=queue.length,ni=((lidx==null?idx:lidx)+dir+n)%n,v=queue[ni];
+      const U=q=>q?thumbOf(q):'';
+      const sw=(el,u)=>{if(el&&u&&el.getAttribute('src')!==u)el.src=u};
+      /* 1) swap everything that is visible in one go, so the covers never blink */
+      sw(pb2,U(v));sw(pb,U(v));
       if(pb2){pb2.style.transition='none';pb2.style.opacity='0'}
       nbDir=0;nbSong=null;txtNb=false;pT.style.opacity=pA.style.opacity='';
-      try{const im=$('pThumb'),u=thumbOf(v);if(im.getAttribute('src')!==u)im.src=u}catch(e2){}
+      sw($('pThumb'),U(v));
+      sw(L.firstChild,U(queue[(ni-1+n)%n]));sw(R.firstChild,U(queue[(ni+1)%n]));
+      pT.textContent=sName(v)||'Unknown Song';pA.textContent=v.author||(v.local?'My Files':'YouTube');
       off+=dir*dist();x=mx+off;
-      playAt((idx+dir+n)%n);
+      /* 2) start the song a moment later: the heavy work must not hold up the frame that shows the swap */
+      lidx=ni;clearTimeout(pt);
+      pt=setTimeout(()=>{const t=lidx;lidx=null;if(t!=null)playAt(t)},90);
     }
     dx=x;
     setNb(x<0?1:-1);
@@ -3158,9 +3166,9 @@ function buildWave(v){
       /* continue from where the finger left it */
       busy=false;put(dx);void art.offsetWidth;slide(dx<0?1:-1);
     }else{
-      els.forEach(e=>e.style.transition='translate .25s cubic-bezier(.32,.72,0,1)');
+      els.forEach(e=>e.style.transition='translate .34s cubic-bezier(.25,.8,.25,1)');
       put(0);settle(false);
-      setTimeout(clear,270);
+      setTimeout(clear,350);
     }
   }
   az.addEventListener('touchend',()=>end(false),{passive:true});
