@@ -3101,6 +3101,7 @@ function buildWave(v){
     }
     nbDir=0;
   }
+  const flush=()=>{const t=lidx;lidx=null;if(t!=null)playAt(t)};
   let Dc=0;
   const dist=()=>Dc||(art.getBoundingClientRect().width+34);
   const put=x=>{els.forEach(e=>{e.style.translate=x?x+'px 0':''})};
@@ -3127,6 +3128,7 @@ function buildWave(v){
 
   az.addEventListener('touchstart',e=>{
     s=null;
+    if(lidx!=null){clearTimeout(pt);flush()}
     if(busy||!live()||e.touches.length!==1||e.target.closest('.lyr'))return;
     const t=e.touches[0];s={x:t.clientX,y:t.clientY,t:Date.now(),on:false};off=0;Dc=art.getBoundingClientRect().width+34;
   },{passive:true});
@@ -3154,9 +3156,10 @@ function buildWave(v){
       pT.textContent=sName(v)||'Unknown Song';pA.textContent=v.author||(v.local?'My Files':'YouTube');
       off+=dir*dist();x=mx+off;
       /* 2) start the song a moment later: the heavy work must not hold up the frame that shows the swap */
-      lidx=ni;clearTimeout(pt);
-      pt=setTimeout(()=>{const t=lidx;lidx=null;if(t!=null)playAt(t)},90);
+      lidx=ni;
     }
+    /* the audio / colour work starts only when the finger rests or lifts, never while it is moving */
+    if(lidx!=null){clearTimeout(pt);pt=setTimeout(flush,280)}
     dx=x;
     setNb(x<0?1:-1);
     if(!raf)raf=requestAnimationFrame(()=>{raf=0;put(dx);follow(Math.abs(dx)/dist())});
@@ -3165,6 +3168,7 @@ function buildWave(v){
   },{passive:false});
   function end(cancel){
     Dc=0;
+    if(lidx!=null){clearTimeout(pt);pt=setTimeout(flush,380)}   /* after the cover has settled */
     if(!s)return;const d=s;s=null;
     if(!d.on)return;
     if(raf){cancelAnimationFrame(raf);raf=0}
