@@ -937,16 +937,16 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ember] .opts .opt svg,:root[data-pstyle=ember] #slBtn svg{width:22px;height:22px}
 :root[data-pstyle=ember] #likeBtn svg{width:24px;height:24px}
 :root[data-pstyle=ember] .lyadj{bottom:calc(env(safe-area-inset-bottom) + 4px)}
-:root[data-pstyle=ember][data-theme=light] #player{background-image:linear-gradient(180deg,var(--at,#c9d8d3) 0,color-mix(in srgb,var(--at,#c9d8d3) 45%,#fff) 100%)}
-:root[data-pstyle=ember][data-theme=light] .pbg{opacity:.5;filter:blur(70px) saturate(200%) brightness(1.3);-webkit-filter:blur(70px) saturate(200%) brightness(1.3)}
-:root[data-pstyle=ember][data-theme=light] :is(.emtop button,.emtl b,.meta h3,.trow,#slBtn,#likeBtn:not(.liked),.opts .opt){color:#15151b}
-:root[data-pstyle=ember][data-theme=light] .meta p{color:#33333b}
-:root[data-pstyle=ember][data-theme=light] .trow span+span{border-left-color:rgba(0,0,0,.4);color:#8a4b00}
-:root[data-pstyle=ember][data-theme=light] :is(#prevBtn,#nextBtn,#playBtn){color:#15151b}
-:root[data-pstyle=ember][data-theme=light] .emring .rt{stroke:rgba(0,0,0,.28)}
-:root[data-pstyle=ember][data-theme=light] .emring .rp{stroke:#15151b;filter:none}
-:root[data-pstyle=ember][data-theme=light] .emring .rd{fill:#15151b;filter:none}
-:root[data-pstyle=ember][data-theme=light] .opts .opt.on,:root[data-pstyle=ember][data-theme=light] #slBtn.on{color:#b35a00}
+:root[data-pstyle=ember][data-theme=dark] #player{background-image:linear-gradient(180deg,var(--at,#c9d8d3) 0,color-mix(in srgb,var(--at,#c9d8d3) 72%,#fff) 100%)}
+:root[data-pstyle=ember][data-theme=dark] .pbg{opacity:.5;filter:blur(70px) saturate(220%) brightness(1.25);-webkit-filter:blur(70px) saturate(220%) brightness(1.25)}
+:root[data-pstyle=ember][data-theme=dark] :is(.emtop button,.emtl b,.meta h3,.trow,#slBtn,#likeBtn:not(.liked),.opts .opt){color:#15151b}
+:root[data-pstyle=ember][data-theme=dark] .meta p{color:#33333b}
+:root[data-pstyle=ember][data-theme=dark] .trow span+span{border-left-color:rgba(0,0,0,.4);color:#8a4b00}
+:root[data-pstyle=ember][data-theme=dark] :is(#prevBtn,#nextBtn,#playBtn){color:#15151b}
+:root[data-pstyle=ember][data-theme=dark] .emring .rt{stroke:rgba(0,0,0,.28)}
+:root[data-pstyle=ember][data-theme=dark] .emring .rp{stroke:#15151b;filter:none}
+:root[data-pstyle=ember][data-theme=dark] .emring .rd{fill:#15151b;filter:none}
+:root[data-pstyle=ember][data-theme=dark] .opts .opt.on,:root[data-pstyle=ember][data-theme=dark] #slBtn.on{color:#b35a00}
 .em-only .sb{font-weight:600}
 .em-only .sb.p{background:var(--accent);color:#0B0B0D}
 .em-only .sb.d{background:rgba(127,127,135,.2);color:var(--text)}
@@ -2467,9 +2467,14 @@ let curTint='';
 /* Aurora: the page background is a pale veil over the cover colours, so the status bar
    colour is the cover colour lightened the same way (no dark brown band on top). */
 function auroraTone(col){
-  if(S.pstyle==='ember'&&document.documentElement.dataset.theme==='light'&&!(typeof embgOn==='function'&&(()=>{try{return embgOn()}catch(e){return false}})())){
+  if(S.pstyle==='ember'&&document.documentElement.dataset.theme==='dark'&&!(typeof embgOn==='function'&&(()=>{try{return embgOn()}catch(e){return false}})())){
     const m=String(col).match(/\d+(\.\d+)?/g);
     if(m&&m.length>=3)return 'rgb('+[0,1,2].map(i=>Math.round(+m[i]*.5+255*.5)).join(',')+')';
+    return col;
+  }
+  if(S.pstyle==='ember'&&document.documentElement.dataset.theme==='light'&&!(()=>{try{return embgOn()}catch(e){return false}})()){
+    const m=String(col).match(/\d+(\.\d+)?/g);
+    if(m&&m.length>=3)return 'rgb('+[0,1,2].map(i=>Math.round(+m[i]*.72)).join(',')+')';
     return col;
   }
   if(S.pstyle!=='aurora'||!matchMedia('(orientation:portrait) and (max-width:767px)').matches)return col;
