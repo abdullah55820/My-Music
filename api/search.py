@@ -1,11 +1,11 @@
 from http.server import BaseHTTPRequestHandler
 from urllib.parse import urlparse, parse_qs, quote
+from threading import Lock
+from time import time
 import json
 import logging
-import json as json_module
 import urllib.request
-import re
-from threading import Lock
+
 import yt_dlp
 
 try:
@@ -19,166 +19,96 @@ logging.basicConfig(level=logging.INFO)
 
 MAX_QUERY_LENGTH = 200
 RESULTS_PER_PAGE = 30
+YT_MUSIC_LIMIT = 50
+ARTWORK_CACHE_TTL = 60 * 60  # 1 hour
+SUGGESTION_TIMEOUT = 4
 
 _YTMUSIC = None
 _YTMUSIC_DISABLED = False
 
+# Cache: video_id -> (saved_timestamp, thumbnail_list, source)
 _ARTWORK_CACHE = {}
-_CACHE_LOCK = Lock()
+_ARTWORK_LOCK = Lock()
 
-YT_ARTWORK_FALLBACK = True
-
-
-# -----------------------------------------
-# JSON RESPONSE
-# -----------------------------------------
 
 def json_response(handler, status, payload):
-
-    body = json.dumps(
-        payload,
-        ensure_ascii=False
-    ).encode("utf-8")
-
+    body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
     handler.send_response(status)
-
-    handler.send_header(
-        "Content-Type",
-        "application/json; charset=utf-8"
-    )
-
-    handler.send_header(
-        "Cache-Control",
-        "no-store, max-age=0"
-    )
-
-    handler.send_header(
-        "Access-Control-Allow-Origin",
-        "*"
-    )
-
-    handler.send_header(
-        "Access-Control-Allow-Methods",
-        "GET, OPTIONS"
-    )
-
-    handler.send_header(
-        "Access-Control-Allow-Headers",
-        "Content-Type"
-    )
-
-    handler.send_header(
-        "Content-Length",
-        str(len(body))
-    )
-
+    handler.send_header("Content-Type", "application/json; charset=utf-8")
+    handler.send_header("Cache-Control", "no-store, max-age=0")
+    handler.send_header("Access-Control-Allow-Origin", "*")
+    handler.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
+    handler.send_header("Access-Control-Allow-Headers", "Content-Type")
+    handler.send_header("Content-Length", str(len(body)))
     handler.end_headers()
     handler.wfile.write(body)
 
 
-# -----------------------------------------
-# TEXT CLEANER
-# -----------------------------------------
-
 def clean_text(value, fallback=""):
-
     if value is None:
         return fallback
-
     return str(value).strip()
 
 
-# -----------------------------------------
-# VIDEO ID VALIDATION
-# -----------------------------------------
-
-def valid_video_id(video_id):
-
+def valid_video_id(value):
+    value = clean_text(value)
     return (
-        len(video_id) == 11
-        and all(
-            c.isascii() and (
-                c.isalnum() or c in "_-"
-            )
-            for c in video_id
-        )
+        len(value) == 11
+        and all(c.isascii() and (c.isalnum() or c in "_-") for c in value)
     )
 
 
-# -----------------------------------------
-# THUMBNAIL URL QUALITY
-# -----------------------------------------
-
-def improve_thumbnail_url(url):
-
-    if not url:
-        return url
-
-    # Request a larger image from YouTube's image CDN.
-    url = re.sub(
-        r'w\d+-h\d+',
-        'w1200-h1200',
-        url
-    )
-
-    return url
+def extract_video_id(value):
+    value = clean_text(value)
+    if value.startswith("https://www.youtube.com/watch?v="):
+        value = value.split("v=", 1)[1].split("&", 1)[0]
+    elif value.startswith("https://youtu.be/"):
+        value = value.rsplit("/", 1)[-1].split("?", 1)[0]
+    return value if valid_video_id(value) else ""
 
 
-def thumbnail_dimensions(item):
-
-    try:
-
-        width = int(item.get("width") or 0)
-        height = int(item.get("height") or 0)
-
-        return width * height
-
-    except (ValueError, TypeError):
-
-        return 0
-
-
-def normalize_thumbnails(thumbnails):
-
-    if not isinstance(thumbnails, list):
+def normalize_thumbnails(items):
+    """Keep valid thumbnail URLs and sort largest reported image first."""
+    if not isinstance(items, list):
         return []
 
-    valid = []
+    cleaned = []
+    seen = set()
 
-    for item in thumbnails:
-
+    for item in items:
         if not isinstance(item, dict):
             continue
 
-        url = item.get("url")
-
-        if not url:
+        url = clean_text(item.get("url"))
+        if not url or not url.startswith(("https://", "http://")) or url in seen:
             continue
 
-        valid.append({
+        seen.add(url)
+
+        try:
+            width = int(item.get("width") or 0)
+        except (TypeError, ValueError):
+            width = 0
+
+        try:
+            height = int(item.get("height") or 0)
+        except (TypeError, ValueError):
+            height = 0
+
+        cleaned.append({
             "url": url,
-            "width": item.get("width", 0),
-            "height": item.get("height", 0)
+            "width": width,
+            "height": height,
+            "_area": width * height
         })
 
-    valid.sort(
-        key=thumbnail_dimensions,
-        reverse=True
-    )
+    cleaned.sort(key=lambda x: x["_area"], reverse=True)
 
     result = []
-
-    for index, item in enumerate(valid):
-
-        url = improve_thumbnail_url(
-            item["url"]
-        )
-
+    for index, item in enumerate(cleaned):
         result.append({
-            "quality": (
-                "maxres" if index == 0 else "high"
-            ),
-            "url": url,
+            "quality": "maxres" if index == 0 else "high",
+            "url": item["url"],
             "width": item["width"],
             "height": item["height"]
         })
@@ -186,554 +116,306 @@ def normalize_thumbnails(thumbnails):
     return result
 
 
-# -----------------------------------------
-# NORMALIZE YOUTUBE RESULT
-# -----------------------------------------
+def youtube_fallback_thumbnails(video_id, existing=None):
+    """
+    YouTube fallback. Try max-resolution first, then standard high quality.
+    The browser can use onError to move to the next URL if maxres is absent.
+    """
+    urls = [
+        f"https://i.ytimg.com/vi/{video_id}/maxresdefault.jpg",
+        f"https://i.ytimg.com/vi/{video_id}/sddefault.jpg",
+        f"https://i.ytimg.com/vi/{video_id}/hqdefault.jpg"
+    ]
+
+    result = []
+    seen = set()
+
+    for url in urls:
+        if url not in seen:
+            result.append({
+                "quality": "high" if "hqdefault" in url else "maxres",
+                "url": url
+            })
+            seen.add(url)
+
+    # Preserve yt-dlp's own thumbnail as a final fallback.
+    for item in existing or []:
+        url = clean_text(item.get("url")) if isinstance(item, dict) else ""
+        if url and url not in seen:
+            result.append({"quality": "high", "url": url})
+            seen.add(url)
+
+    return result
+
 
 def normalize_entry(entry):
-
     if not isinstance(entry, dict):
         return None
 
-    video_id = clean_text(
-        entry.get("id") or entry.get("url")
-    )
-
-    if video_id.startswith(
-        "https://www.youtube.com/watch?v="
-    ):
-
-        video_id = (
-            video_id.split("v=", 1)[1]
-            .split("&", 1)[0]
-        )
-
-    elif video_id.startswith(
-        "https://youtu.be/"
-    ):
-
-        video_id = (
-            video_id.rsplit("/", 1)[-1]
-            .split("?", 1)[0]
-        )
-
-    if not valid_video_id(video_id):
+    video_id = extract_video_id(entry.get("id") or entry.get("url"))
+    if not video_id:
         return None
 
-    title = clean_text(
-        entry.get("title"),
-        "Untitled"
-    )
-
+    title = clean_text(entry.get("title"), "Untitled")
     author = clean_text(
-        entry.get("channel")
-        or entry.get("uploader")
-        or entry.get("creator"),
+        entry.get("channel") or entry.get("uploader") or entry.get("creator"),
         "YouTube"
     )
 
     duration = entry.get("duration")
-
     try:
-
-        duration = (
-            max(0, int(float(duration)))
-            if duration is not None
-            else 0
-        )
-
-    except (ValueError, TypeError, OverflowError):
-
+        duration = max(0, int(float(duration))) if duration is not None else 0
+    except (TypeError, ValueError, OverflowError):
         duration = 0
 
-    timestamp = (
-        entry.get("release_timestamp")
-        or entry.get("timestamp")
-    )
-
+    timestamp = entry.get("release_timestamp") or entry.get("timestamp")
     try:
-
-        published = (
-            int(timestamp)
-            if timestamp is not None
-            else None
-        )
-
-    except (ValueError, TypeError, OverflowError):
-
+        published = int(timestamp) if timestamp is not None else None
+    except (TypeError, ValueError, OverflowError):
         published = None
+
+    raw_thumbnails = entry.get("thumbnails") or []
+    if not raw_thumbnails and entry.get("thumbnail"):
+        raw_thumbnails = [{"url": entry.get("thumbnail")}]
+
+    thumbnails = normalize_thumbnails(raw_thumbnails)
 
     result = {
         "type": "video",
         "videoId": video_id,
         "title": title,
         "author": author,
-        "lengthSeconds": duration
+        "lengthSeconds": duration,
+        "videoThumbnails": thumbnails,
+        "artworkSource": "youtube"
     }
 
     if published is not None:
-
         result["published"] = published
-
-    thumbnails = entry.get("thumbnails") or []
-
-    if not thumbnails and entry.get("thumbnail"):
-
-        thumbnails = [
-            {
-                "url": entry.get("thumbnail")
-            }
-        ]
-
-    normalized = normalize_thumbnails(
-        thumbnails
-    )
-
-    if normalized:
-
-        result["videoThumbnails"] = normalized
 
     return result
 
 
-# -----------------------------------------
-# YOUTUBE SEARCH
-# -----------------------------------------
-
 def search_youtube(query, page):
-
     start = (page - 1) * RESULTS_PER_PAGE + 1
-
     end = start + RESULTS_PER_PAGE - 1
 
-    search_term = "ytsearch{}:{}".format(
-        end,
-        query
-    )
+    # Request enough results to reach the requested page.
+    search_term = f"ytsearch{end}:{query}"
 
     options = {
-
         "quiet": True,
         "no_warnings": True,
         "skip_download": True,
-
         "extract_flat": "in_playlist",
-
         "ignoreerrors": True,
         "noplaylist": False,
-
         "playliststart": start,
         "playlistend": end,
-
         "socket_timeout": 15,
-
         "retries": 1,
         "extractor_retries": 1,
-
         "cachedir": False,
-
         "logger": LOG
     }
 
     with yt_dlp.YoutubeDL(options) as ydl:
+        info = ydl.extract_info(search_term, download=False)
 
-        info = ydl.extract_info(
-            search_term,
-            download=False
-        )
-
-    if not info:
+    if not isinstance(info, dict):
         return []
 
     entries = info.get("entries")
-
     if entries is None:
         entries = [info]
 
     results = []
-
     for entry in entries:
-
         normalized = normalize_entry(entry)
-
         if normalized:
             results.append(normalized)
 
     return results
 
 
-# -----------------------------------------
-# INITIALIZE YOUTUBE MUSIC
-# -----------------------------------------
-
 def get_ytmusic():
+    global _YTMUSIC, _YTMUSIC_DISABLED
 
-    global _YTMUSIC
-    global _YTMUSIC_DISABLED
-
-    if YTMusic is None:
-        return None
-
-    if _YTMUSIC_DISABLED:
+    if YTMusic is None or _YTMUSIC_DISABLED:
         return None
 
     if _YTMUSIC is None:
-
         try:
-
             _YTMUSIC = YTMusic()
-
-            LOG.info(
-                "YouTube Music initialized"
-            )
-
+            LOG.info("YouTube Music API initialized")
         except Exception:
-
-            LOG.exception(
-                "YouTube Music initialization failed"
-            )
-
+            LOG.exception("YouTube Music initialization failed")
             _YTMUSIC_DISABLED = True
-
             return None
 
     return _YTMUSIC
 
 
-# -----------------------------------------
-# YOUTUBE MUSIC SEARCH CACHE
-# -----------------------------------------
+def cached_artwork(video_id):
+    now = time()
+    with _ARTWORK_LOCK:
+        cached = _ARTWORK_CACHE.get(video_id)
+        if not cached:
+            return None
 
-def get_music_artwork_map(query):
+        saved_at, thumbnails = cached
+        if now - saved_at > ARTWORK_CACHE_TTL:
+            _ARTWORK_CACHE.pop(video_id, None)
+            return None
 
-    cache_key = query.lower().strip()
+        return thumbnails
 
-    with _CACHE_LOCK:
 
-        if cache_key in _ARTWORK_CACHE:
+def save_artwork(video_id, thumbnails):
+    with _ARTWORK_LOCK:
+        _ARTWORK_CACHE[video_id] = (time(), thumbnails)
 
-            return _ARTWORK_CACHE[cache_key]
+
+def lookup_music_artwork(video_id, title, artist):
+    """
+    Only accept a YouTube Music result with the exact same videoId.
+    This avoids attaching another song's cover to the wrong result.
+    """
+    cached = cached_artwork(video_id)
+    if cached:
+        return cached
 
     ytmusic = get_ytmusic()
-
     if ytmusic is None:
-        return {}
+        return None
 
-    artwork_map = {}
+    search_text = " ".join(part for part in (title, artist) if part).strip()
+    if not search_text:
+        return None
 
     try:
-
-        # Search actual YouTube Music songs.
         songs = ytmusic.search(
-            query,
+            search_text,
             filter="songs",
-            limit=100
+            limit=YT_MUSIC_LIMIT
         )
 
         for song in songs or []:
-
             if not isinstance(song, dict):
                 continue
 
-            video_id = clean_text(
-                song.get("videoId")
-            )
-
-            if not valid_video_id(video_id):
+            music_video_id = clean_text(song.get("videoId"))
+            if music_video_id != video_id:
                 continue
 
-            thumbnails = normalize_thumbnails(
-                song.get("thumbnails") or []
-            )
-
-            if not thumbnails:
-                continue
-
-            artwork_map[video_id] = thumbnails
-
-        with _CACHE_LOCK:
-
-            _ARTWORK_CACHE[cache_key] = artwork_map
-
-        LOG.info(
-            "YouTube Music artwork found: %s",
-            len(artwork_map)
-        )
+            thumbnails = normalize_thumbnails(song.get("thumbnails") or [])
+            if thumbnails:
+                save_artwork(video_id, thumbnails)
+                return thumbnails
 
     except Exception:
-
-        LOG.exception(
-            "YouTube Music artwork search failed"
+        LOG.warning(
+            "YouTube Music artwork lookup failed for %s",
+            video_id,
+            exc_info=True
         )
 
-    return artwork_map
+    return None
 
 
-# -----------------------------------------
-# MATCH YOUTUBE MUSIC ARTWORK
-# -----------------------------------------
-
-def add_youtube_music_artwork(query, results):
-
-    if not results:
-        return results
-
-    artwork_map = get_music_artwork_map(
-        query
-    )
-
+def add_artwork(results):
     for result in results:
-
         video_id = result.get("videoId")
-
         if not video_id:
             continue
 
-        music_artwork = artwork_map.get(
-            video_id
+        music_thumbnails = lookup_music_artwork(
+            video_id,
+            result.get("title", ""),
+            result.get("author", "")
         )
 
-        if music_artwork:
-
-            # Real YouTube Music artwork takes priority.
-            result["videoThumbnails"] = music_artwork
-
+        if music_thumbnails:
+            result["videoThumbnails"] = music_thumbnails
             result["artworkSource"] = "youtube-music"
-
         else:
-
+            # Keep YouTube thumbnails only when no exact YT Music match exists.
+            result["videoThumbnails"] = youtube_fallback_thumbnails(
+                video_id,
+                result.get("videoThumbnails")
+            )
             result["artworkSource"] = "youtube"
 
     return results
 
 
-# -----------------------------------------
-# YOUTUBE FALLBACK
-# -----------------------------------------
-
-def add_youtube_fallback(results):
-
-    if not YT_ARTWORK_FALLBACK:
-        return results
-
-    for result in results:
-
-        video_id = result.get("videoId")
-
-        if not video_id:
-            continue
-
-        if result.get("artworkSource") == "youtube-music":
-            continue
-
-        # Use YouTube thumbnail only when Music artwork
-        # is unavailable.
-
-        if not result.get("videoThumbnails"):
-
-            result["videoThumbnails"] = [
-                {
-                    "quality": "high",
-                    "url": (
-                        "https://i.ytimg.com/vi/"
-                        + video_id
-                        + "/hqdefault.jpg"
-                    )
-                }
-            ]
-
-        result["artworkSource"] = "youtube"
-
-    return results
-
-
-# -----------------------------------------
-# SEARCH SUGGESTIONS
-# -----------------------------------------
-
 def search_suggestions(query):
-
     url = (
         "https://suggestqueries.google.com/complete/search"
-        "?client=firefox&ds=yt&q="
-        + quote(query)
+        "?client=firefox&ds=yt&q=" + quote(query)
     )
 
     request = urllib.request.Request(
         url,
-        headers={
-            "User-Agent": "Mozilla/5.0"
-        }
+        headers={"User-Agent": "Mozilla/5.0"}
     )
 
-    with urllib.request.urlopen(
-        request,
-        timeout=3
-    ) as response:
+    with urllib.request.urlopen(request, timeout=SUGGESTION_TIMEOUT) as response:
+        payload = json.loads(response.read().decode("utf-8"))
 
-        payload = json_module.loads(
-            response.read().decode("utf-8")
-        )
+    suggestions = payload[1] if isinstance(payload, list) and len(payload) > 1 else []
+    return [clean_text(item) for item in suggestions if clean_text(item)][:8]
 
-    suggestions = (
-        payload[1]
-        if isinstance(payload, list)
-        and len(payload) > 1
-        else []
-    )
-
-    return [
-        clean_text(item)
-        for item in suggestions
-        if clean_text(item)
-    ][:8]
-
-
-# -----------------------------------------
-# HTTP HANDLER
-# -----------------------------------------
 
 class handler(BaseHTTPRequestHandler):
-
     def do_OPTIONS(self):
-
-        json_response(
-            self,
-            200,
-            {"ok": True}
-        )
+        json_response(self, 200, {"ok": True})
 
     def do_GET(self):
-
         parsed = urlparse(self.path)
+        params = parse_qs(parsed.query)
 
-        params = parse_qs(
-            parsed.query
-        )
-
-        # Suggestions
-        suggestion_query = clean_text(
-            (params.get("suggest") or [""])[0]
-        )
-
+        suggestion_query = clean_text((params.get("suggest") or [""])[0])
         if suggestion_query:
-
             if len(suggestion_query) > MAX_QUERY_LENGTH:
-
-                json_response(
-                    self,
-                    400,
-                    {
-                        "error": "Search query is too long."
-                    }
-                )
-
+                json_response(self, 400, {"error": "Search query is too long."})
                 return
 
             try:
-
-                json_response(
-                    self,
-                    200,
-                    search_suggestions(
-                        suggestion_query
-                    )
-                )
-
+                json_response(self, 200, search_suggestions(suggestion_query))
             except Exception:
-
-                LOG.warning(
-                    "Suggestion lookup failed",
-                    exc_info=True
-                )
-
-                json_response(
-                    self,
-                    200,
-                    []
-                )
-
+                LOG.warning("Suggestion lookup failed", exc_info=True)
+                json_response(self, 200, [])
             return
 
-        # Main search
-        query = clean_text(
-            (params.get("q") or [""])[0]
-        )
-
-        raw_page = clean_text(
-            (params.get("page") or ["1"])[0]
-        )
+        query = clean_text((params.get("q") or [""])[0])
+        raw_page = clean_text((params.get("page") or ["1"])[0])
 
         if not query:
-
             json_response(
-                self,
-                400,
-                {
-                    "error": "Missing search query. Use ?q=Song+name"
-                }
+                self, 400,
+                {"error": "Missing search query. Use ?q=Song+name"}
             )
-
             return
 
         if len(query) > MAX_QUERY_LENGTH:
-
-            json_response(
-                self,
-                400,
-                {
-                    "error": "Search query is too long."
-                }
-            )
-
+            json_response(self, 400, {"error": "Search query is too long."})
             return
 
         try:
-
-            page = max(
-                1,
-                int(raw_page)
-            )
-
+            page = max(1, int(raw_page))
         except (TypeError, ValueError):
-
             page = 1
 
         try:
-
-            # 1. YouTube search
-            results = search_youtube(
-                query,
-                page
-            )
-
-            # 2. YouTube Music album artwork
-            results = add_youtube_music_artwork(
-                query,
-                results
-            )
-
-            # 3. YouTube fallback
-            results = add_youtube_fallback(
-                results
-            )
-
-            # 4. Return JSON
-            json_response(
-                self,
-                200,
-                results
-            )
+            results = search_youtube(query, page)
+            results = add_artwork(results)
+            json_response(self, 200, results)
 
         except Exception as exc:
-
-            LOG.exception(
-                "SoundFlow search failed"
-            )
-
+            LOG.exception("SoundFlow YouTube search failed")
             json_response(
-                self,
-                502,
+                self, 502,
                 {
                     "error": "YouTube search failed.",
                     "detail": str(exc)[:500]
@@ -741,9 +423,4 @@ class handler(BaseHTTPRequestHandler):
             )
 
     def log_message(self, fmt, *args):
-
-        LOG.info(
-            "%s - %s",
-            self.address_string(),
-            fmt % args
-        )
+        LOG.info("%s - %s", self.address_string(), fmt % args)
