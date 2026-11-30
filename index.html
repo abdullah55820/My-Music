@@ -3066,6 +3066,7 @@ async function emLoad(){
   emLoading=true;
   try{
     const used=new Set();
+    EM_SH.forEach(sh=>(emData[sh.n]||[]).forEach(v=>used.add(v.videoId))); /* a refresh must bring different songs */
     const got={};
     await Promise.all(EM_SH.map(async sh=>{
       const gs=emGroups(sh.chip),out=[];
@@ -3088,6 +3089,7 @@ async function emLoad(){
     if(Object.keys(got).length){emFresh=true;try{LS.set(EM_KEY,emData)}catch(e){}}
   }finally{emLoading=false}
 }
+function emRefresh(){emFresh=false;return emLoad()}
 function buildEmber(){
   if(S.pstyle!=='ember')return;
   $('emHero').hidden=true;$('emS2').hidden=true;$('emT').hidden=true;
@@ -5431,7 +5433,8 @@ function refreshHome(){
     g.busy=false;
   });
 
-  return loadHomeMore();
+  const em=(S.pstyle==='ember'&&PMQ.matches)?emRefresh():null;
+  return Promise.all([loadHomeMore(),em]);
 }
 
 const ptr=$('ptr'),homeEl=$('homePage'),hdrEl=$('topbar');
