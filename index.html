@@ -866,6 +866,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ember] .emr img{grid-row:1/3;width:58px;height:58px;border-radius:10px;object-fit:cover;background:var(--surface-2)}
 :root[data-pstyle=ember] .emr b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
 :root[data-pstyle=ember] .emr span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:start;margin-top:2px}
+:root[data-pstyle=ember][data-theme=light] .emsh2 button{color:#4d6a00}
 :root[data-pstyle=ember] .emsee{display:none;align-items:center;gap:4px;height:48px;margin:0 0 6px;color:var(--text)}
 :root[data-pstyle=ember] .emsee button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--text);margin-left:-10px}
 :root[data-pstyle=ember] .emsee b{font-size:22px;font-weight:800;letter-spacing:-.4px}
@@ -3015,16 +3016,23 @@ const emData={};let emLoading=false;
 function emGroups(ci){
   return CHIPS[ci][1]?CHIPS[ci][1].map(i=>GROUPS[i]):GROUPS.filter((g,i)=>i!==TREND_G&&i!==FORYOU&&!NEPALI_G.includes(i)&&!ALL_SKIP.includes(i));
 }
+let emRSig='';
 function emRender(){
   const box=$('emShelves');if(!box)return;
+  let rec=[];try{rec=getHist().filter(v=>v&&v.videoId&&!v.local).slice(0,12)}catch(e){}
+  const sig=rec.map(v=>v.videoId).join(',')+'|'+EM_SH.map(sh=>(emData[sh.n]||[]).map(v=>v.videoId).join(',')).join('|')+'|'+S.saver;
+  if(sig===emRSig&&box.children.length)return;
+  emRSig=sig;
   box.replaceChildren();
-  EM_SH.forEach(sh=>{
-    const list=emData[sh.n]||[];if(list.length<2)return;
+  const all=rec.length>=2?[{n:'Recently played',list:rec,rec:1}]:[];
+  EM_SH.forEach(sh=>all.push({n:sh.n,list:emData[sh.n]||[],sh}));
+  all.forEach(it=>{
+    const sh=it.sh,list=it.list;if(list.length<2)return;
     const sec=document.createElement('section');sec.className='emsec';
     const hd=document.createElement('div');hd.className='emsh2';
-    const t=document.createElement('b');t.textContent=sh.n;
-    const sa=document.createElement('button');sa.type='button';sa.textContent='See all ›';sa.onclick=()=>emSee(sh);
-    hd.append(t,sa);
+    const t=document.createElement('b');t.textContent=it.n;
+    hd.append(t);
+    if(sh){const sa=document.createElement('button');sa.type='button';sa.textContent='See all ›';sa.onclick=()=>emSee(sh);hd.append(sa)}
     const row=document.createElement('div');row.className='emcols';
     list.forEach((v,i)=>{
       const b=document.createElement('button');b.type='button';b.className='emr';
