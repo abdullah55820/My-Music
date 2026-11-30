@@ -855,10 +855,27 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ember] .es span{display:none}
 :root[data-pstyle=ember] .es:active{background:var(--surface-2)}
 :root[data-pstyle=ember] .emT{margin:0 0 4px}
+:root[data-pstyle=ember] .emfeat,:root[data-pstyle=ember] .emsh,:root[data-pstyle=ember] .emT,:root[data-pstyle=ember] #emFilt,:root[data-pstyle=ember] .emchips{display:none!important}
+:root[data-pstyle=ember] .emsec{margin:0 0 24px}
+:root[data-pstyle=ember] .emsh2{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
+:root[data-pstyle=ember] .emsh2 b{font-size:22px;font-weight:800;letter-spacing:-.4px;color:var(--text)}
+:root[data-pstyle=ember] .emsh2 button{font-size:14px;font-weight:650;color:var(--accent);background:none;border:0;padding:6px 0 6px 12px;border-radius:0}
+:root[data-pstyle=ember] .emcols{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);grid-auto-columns:calc(100% - 40px);gap:2px 14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain}
+:root[data-pstyle=ember] .emcols::-webkit-scrollbar{display:none}
+:root[data-pstyle=ember] .emr{display:grid;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;align-content:center;padding:5px 0;scroll-snap-align:start;background:none;border:0;border-radius:0;text-align:left;color:var(--text);min-width:0;width:100%}
+:root[data-pstyle=ember] .emr img{grid-row:1/3;width:58px;height:58px;border-radius:10px;object-fit:cover;background:var(--surface-2)}
+:root[data-pstyle=ember] .emr b{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
+:root[data-pstyle=ember] .emr span{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:start;margin-top:2px}
+:root[data-pstyle=ember] .emsee{display:none;align-items:center;gap:4px;height:48px;margin:0 0 6px;color:var(--text)}
+:root[data-pstyle=ember] .emsee button{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0;color:var(--text);margin-left:-10px}
+:root[data-pstyle=ember] .emsee b{font-size:22px;font-weight:800;letter-spacing:-.4px}
+:root[data-pstyle=ember][data-emsee=on] .emsee{display:flex}
+:root[data-pstyle=ember][data-emsee=on] #emShelves,:root[data-pstyle=ember][data-emsee=on] .sthead{display:none}
+:root[data-pstyle=ember][data-emph=on] #bgDim{display:block;background:rgba(0,0,0,calc(.18 + var(--bgdim)*.8))}
 
 /* the rest of the songs: a clean list, no numbers */
-:root[data-pstyle=ember] #homeGrid{display:block}
-:root[data-pstyle=ember] #homeGrid>.card:nth-child(1){display:none}
+:root[data-pstyle=ember] #homeGrid{display:none}
+:root[data-pstyle=ember][data-emsee=on] #homeGrid{display:block}
 :root[data-pstyle=ember] #homeGrid>.card{display:grid;position:relative;grid-template-columns:58px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;align-content:center;height:78px;padding:0;margin:0;border-radius:0;border-bottom:1px solid rgba(255,255,255,.06)}
 :root[data-pstyle=ember] #homeGrid>.card .thumb{position:relative;z-index:1;grid-column:1;grid-row:1/3;width:58px;height:58px;border-radius:10px;justify-self:start}
 :root[data-pstyle=ember] #homeGrid>.card .title{grid-column:2;grid-row:1;margin:0;font-size:15px;font-weight:600;align-self:end;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1041,6 +1058,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
         <div class="fi"><small>FEATURED</small><b id="emHeroT"></b><span id="emHeroA"></span></div>
         <div class="fp"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.500v13a1 1 0 0 0 1.500.86l10.400-6.500a1 1 0 0 0 0-1.720L9.500 4.640A1 1 0 0 0 8 5.500Z"/></svg></div>
       </button>
+      <div class="emsee" id="emSee"><button type="button" id="emBack" aria-label="Back"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="emSeeT"></b></div>
+      <div id="emShelves"></div>
       <section class="emsh" id="emS2" hidden><div class="stlab"><span>RECENT</span></div><div class="emq" id="emRow2"></div></section>
       <div class="stlab emT" id="emT" hidden><span>ALL TRACKS</span></div>
     </div>
@@ -1610,7 +1629,10 @@ function apply(){
     const key=PHOTO.length+'|'+S.bgBlur+'|'+innerWidth+'x'+innerHeight;
     if(BLR.key===key&&BLR.url)bgImg=`url("${BLR.url}")`;else mkBlur(key);
   }
-  $('bg').style.backgroundImage=bgImg;
+  {const emP=d.dataset.pstyle==='ember'&&PMQ.matches&&isPhoto;
+   d.dataset.emph=emP?'on':'off';
+   if(emP)$('bg').style.setProperty('background-image',bgImg,'important');
+   else{$('bg').style.removeProperty('background-image');$('bg').style.backgroundImage=bgImg}}
 
   if(mode!=='full'){
     const topDim=shade(top,(+S.bgDim||0)/100);
@@ -1629,8 +1651,8 @@ function apply(){
         ?'radial-gradient(70% 38% at 12% 6%,rgba(86,72,190,.34),transparent 70%),radial-gradient(55% 34% at 100% 42%,rgba(190,86,60,.2),transparent 70%),radial-gradient(70% 40% at 15% 100%,rgba(40,150,120,.22),transparent 70%)'
         :'radial-gradient(70% 38% at 12% 6%,#E6E2FB,transparent 70%),radial-gradient(55% 34% at 100% 42%,#FDE7D8,transparent 70%),radial-gradient(70% 40% at 15% 100%,#DDF2E9,transparent 70%)';
     }else if(d.dataset.pstyle==='ember'&&PMQ.matches){
-      tcol=dark?'#0B0B0D':'#F4F4F1';
-      st.backgroundColor=tcol;st.backgroundImage='none';
+      tcol=isPhoto?topDim:(dark?'#0B0B0D':'#F4F4F1');
+      st.backgroundColor=tcol;st.backgroundImage=isPhoto?bgImg:'none';
     }
     lastTop=tcol;lastDark=dark;
     syncTop();
@@ -2988,34 +3010,73 @@ function emShelf(row,sec,items){
     b.append(im,t,a);b.onclick=it.go;row.appendChild(b);
   });
 }
+const EM_SH=[{n:'Bangla',chip:2},{n:'Hindi',chip:4},{n:'Mix',chip:0}];
+const emData={};let emLoading=false;
+function emGroups(ci){
+  return CHIPS[ci][1]?CHIPS[ci][1].map(i=>GROUPS[i]):GROUPS.filter((g,i)=>i!==TREND_G&&i!==FORYOU&&!NEPALI_G.includes(i)&&!ALL_SKIP.includes(i));
+}
+function emRender(){
+  const box=$('emShelves');if(!box)return;
+  box.replaceChildren();
+  EM_SH.forEach(sh=>{
+    const list=emData[sh.n]||[];if(list.length<2)return;
+    const sec=document.createElement('section');sec.className='emsec';
+    const hd=document.createElement('div');hd.className='emsh2';
+    const t=document.createElement('b');t.textContent=sh.n;
+    const sa=document.createElement('button');sa.type='button';sa.textContent='See all ›';sa.onclick=()=>emSee(sh);
+    hd.append(t,sa);
+    const row=document.createElement('div');row.className='emcols';
+    list.forEach((v,i)=>{
+      const b=document.createElement('button');b.type='button';b.className='emr';
+      const im=document.createElement('img');im.alt='';im.loading='lazy';im.decoding='async';im.src=thumbOf(v);
+      const ti=document.createElement('b');ti.textContent=sName(v)||v.title||'';
+      const au=document.createElement('span');au.textContent=v.author||'';
+      b.append(im,ti,au);b.onclick=()=>playMini(i,list);row.appendChild(b);
+    });
+    sec.append(hd,row);box.appendChild(sec);
+  });
+}
+function emSee(sh){
+  document.documentElement.dataset.emsee='on';
+  $('emSeeT').textContent=sh.n;
+  if(chip!==sh.chip){try{chipBtns[sh.chip].click()}catch(e){}}
+  window.scrollTo(0,0);
+}
+function emSeeOff(){
+  delete document.documentElement.dataset.emsee;
+  window.scrollTo(0,0);
+}
+async function emLoad(){
+  if(emLoading)return;
+  if(EM_SH.every(sh=>(emData[sh.n]||[]).length>=2))return;
+  emLoading=true;
+  try{
+    const used=new Set();
+    EM_SH.forEach(sh=>(emData[sh.n]||[]).forEach(v=>used.add(v.videoId)));
+    for(const sh of EM_SH){
+      if((emData[sh.n]||[]).length>=2)continue;
+      const gs=emGroups(sh.chip),out=[];
+      for(let k=0;k<7&&out.length<12;k++){
+        const g=gs[Math.floor(Math.random()*gs.length)];
+        const q=g.qs[Math.floor(Math.random()*g.qs.length)];
+        let data=null;try{data=await fetchSongs(q,1+Math.floor(Math.random()*3))}catch(e){}
+        if(!data)continue;
+        for(const v of data){
+          if(!v||!v.videoId||used.has(v.videoId))continue;
+          if(g.f&&!g.f.test(v.author||''))continue;
+          if(notForAll(v))continue;
+          out.push(v);used.add(v.videoId);
+          if(out.length>=12)break;
+        }
+      }
+      emData[sh.n]=out;emRender();
+    }
+  }finally{emLoading=false}
+}
 function buildEmber(){
   if(S.pstyle!=='ember')return;
-  const cards=emSongs();
-  const f=cards[0],hero=$('emHero');
-  if(f){
-    hero.hidden=false;
-    const sv=f._sfSong||{},im=$('emHeroImg');
-    let u;
-    if(sv.local)u=thumbOf(sv);
-    else if(S.saver==='on')u='https://i.ytimg.com/vi/'+sv.videoId+'/mqdefault.jpg';
-    else u='https://i.ytimg.com/vi/'+sv.videoId+'/maxresdefault.jpg';
-    if(im.dataset.u!==u){
-      im.dataset.u=u;im._fb=0;
-      im.onload=()=>{if(S.saver!=='on'&&!sv.local&&!im._fb&&im.naturalWidth<480){im._fb=1;im.src='https://i.ytimg.com/vi/'+sv.videoId+'/hqdefault.jpg'}};
-      im.onerror=()=>{if(!im._fb&&!sv.local){im._fb=1;im.src='https://i.ytimg.com/vi/'+sv.videoId+'/hqdefault.jpg'}};
-      im.src=u;
-    }
-    $('emHeroT').textContent=f.querySelector('.title')?f.querySelector('.title').firstChild.textContent:'';
-    $('emHeroA').textContent=(f.querySelector('.artist')||{}).textContent||'';
-    hero.onclick=()=>f.click();
-  }else hero.hidden=true;
-  $('emT').hidden=cards.length<2;
-  let h=[];try{h=getHist().filter(v=>v&&v.videoId&&!v.local).slice(0,6)}catch(e){}
-  const sig=h.map(v=>v.videoId).join(',')+'|'+S.saver,now=Date.now();
-  if(sig===emSig)return;
-  if(emSig&&now-emLast<60000){clearTimeout(emLater);emLater=setTimeout(buildEmber,60000-(now-emLast)+50);return}
-  emSig=sig;emLast=now;
-  emShelf($('emRow2'),$('emS2'),h.map((v,i)=>({img:thumbOf(v),title:sName(v)||v.title||'',author:v.author||'',go:()=>playMini(i,h)})));
+  $('emHero').hidden=true;$('emS2').hidden=true;$('emT').hidden=true;
+  emRender();emLoad();
 }
 
 /* ---------- STUDIO player: circular progress ring + re-ordered controls ---------- */
@@ -3093,6 +3154,7 @@ function emWire(){
   q('emArt',()=>{const b=document.querySelector('.ttl[data-go=artists]');if(b)b.click()});
   q('emProf',()=>{const b=document.querySelector('.nb[data-tab=profile]');if(b)b.click()});
   q('emFilt',()=>{const sl=$('emChipSlot');const o=sl.classList.toggle('open');$('emFilt').classList.toggle('on',o)});
+  q('emBack',emSeeOff);
   q('emMin',()=>{const b=$('minBtn');if(b)b.click()});
   q('emMore',e=>{e&&e.stopPropagation&&e.stopPropagation();const pl=$('player');if(pl)pl.classList.toggle('opx')});
   document.querySelectorAll('#emMenu button').forEach(b=>{if(b._w)return;b._w=1;b.addEventListener('click',e=>{e.stopPropagation();$('emMenu').classList.remove('open');const t=$(b.dataset.t);if(t)t.click()})});
@@ -6262,6 +6324,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   let hs=null;
   document.addEventListener('touchstart',e=>{
     hs=null;
+    if(S.pstyle==='ember'&&PMQ.matches)return;
     if(e.touches.length!==1||activeTab!=='home'||mode==='full'||spOpen()||avOpen)return;
     const tg=e.target;
     if(!tg.closest||!tg.closest('#homePage,#homeBar')||tg.closest('#chips'))return;
