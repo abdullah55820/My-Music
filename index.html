@@ -872,7 +872,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ember] .emsee b{font-size:22px;font-weight:800;letter-spacing:-.4px}
 :root[data-pstyle=ember][data-emsee=on] .emsee{display:flex}
 :root[data-pstyle=ember][data-emsee=on] #emShelves,:root[data-pstyle=ember][data-emsee=on] .sthead{display:none}
-:root[data-pstyle=ember][data-emph=on] #bgDim{display:block;background:rgba(0,0,0,calc(.18 + var(--bgdim)*.8))}
+:root[data-pstyle=ember][data-emph=on] #bgDim{display:block;background:rgba(0,0,0,var(--bgdim))}
 
 /* the rest of the songs: a clean list, no numbers */
 :root[data-pstyle=ember] #homeGrid{display:none}
@@ -3054,37 +3054,44 @@ function emSeeOff(){
   delete document.documentElement.dataset.emsee;
   window.scrollTo(0,0);
 }
+const EM_KEY='sf_em_shelves';
+let emCached=false;
+function emCacheLoad(){
+  if(emCached)return;emCached=true;
+  try{const c=LS.get(EM_KEY,null);if(c)EM_SH.forEach(sh=>{if(Array.isArray(c[sh.n])&&c[sh.n].length>=2)emData[sh.n]=c[sh.n]})}catch(e){}
+}
+let emFresh=false;
 async function emLoad(){
-  if(emLoading)return;
-  if(EM_SH.every(sh=>(emData[sh.n]||[]).length>=2))return;
+  if(emLoading||emFresh)return;
   emLoading=true;
   try{
     const used=new Set();
-    EM_SH.forEach(sh=>(emData[sh.n]||[]).forEach(v=>used.add(v.videoId)));
-    for(const sh of EM_SH){
-      if((emData[sh.n]||[]).length>=2)continue;
+    const got={};
+    await Promise.all(EM_SH.map(async sh=>{
       const gs=emGroups(sh.chip),out=[];
-      for(let k=0;k<7&&out.length<12;k++){
+      const one=async()=>{
         const g=gs[Math.floor(Math.random()*gs.length)];
         const q=g.qs[Math.floor(Math.random()*g.qs.length)];
         let data=null;try{data=await fetchSongs(q,1+Math.floor(Math.random()*3),new AbortController())}catch(e){}
-        if(!data)continue;
+        if(!data)return;
         for(const v of data){
-          if(!v||!v.videoId||used.has(v.videoId))continue;
+          if(!v||!v.videoId||used.has(v.videoId)||out.length>=12)continue;
           if(g.f&&!g.f.test(v.author||''))continue;
           if(notForAll(v))continue;
           out.push(v);used.add(v.videoId);
-          if(out.length>=12)break;
         }
-      }
-      emData[sh.n]=out;emRender();
-    }
+      };
+      await Promise.all([one(),one(),one()]);
+      if(out.length<12)await Promise.all([one(),one()]);
+      if(out.length>=2){got[sh.n]=out;emData[sh.n]=out;emRender()}
+    }));
+    if(Object.keys(got).length){emFresh=true;try{LS.set(EM_KEY,emData)}catch(e){}}
   }finally{emLoading=false}
 }
 function buildEmber(){
   if(S.pstyle!=='ember')return;
   $('emHero').hidden=true;$('emS2').hidden=true;$('emT').hidden=true;
-  emRender();emLoad();
+  emCacheLoad();emRender();emLoad();
 }
 
 /* ---------- STUDIO player: circular progress ring + re-ordered controls ---------- */
