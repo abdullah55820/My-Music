@@ -988,6 +988,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 .sec.g .seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 3px rgba(0,0,0,.12)}
 .sec.g input[type=range]{max-width:48%}
 .em-only{display:none}
+.emring,.emtop{display:none}
 :root[data-pstyle=ember] .em-only{display:block}
 </style>
 </head>
@@ -1347,6 +1348,10 @@ const on=(id,fn)=>$(id).addEventListener('click',e=>{e.preventDefault();e.stopPr
 
 /* PC / mouse detection (same rule as the CSS desktop block) */
 const deskMQ=matchMedia('(hover:hover) and (pointer:fine)');
+/* Aurora / Studio are phone-portrait designs: on a desktop or in landscape the normal layout is used, and so is its JS */
+const PMQ=matchMedia('(orientation:portrait) and (max-width:767px)');
+const emOn=()=>S.pstyle==='ember'&&PMQ.matches;
+PMQ.addEventListener&&PMQ.addEventListener('change',()=>{try{apply()}catch(e){}});
 const isDesk=()=>deskMQ.matches;
 
 function setThemeColor(col,paintBody=true){
@@ -1605,13 +1610,13 @@ function apply(){
     st.backgroundRepeat='no-repeat';
     /* Aurora / Studio draw their own page background: the area under the status bar (html + theme-color) must be that exact background, not the Apple preset colour */
     let tcol=topDim;
-    if(d.dataset.pstyle==='aurora'){
+    if(d.dataset.pstyle==='aurora'&&PMQ.matches){
       tcol=dark?'#0D0D0F':'#F6F5F2';
       st.backgroundColor=tcol;
       st.backgroundImage=dark
         ?'radial-gradient(70% 38% at 12% 6%,rgba(86,72,190,.34),transparent 70%),radial-gradient(55% 34% at 100% 42%,rgba(190,86,60,.2),transparent 70%),radial-gradient(70% 40% at 15% 100%,rgba(40,150,120,.22),transparent 70%)'
         :'radial-gradient(70% 38% at 12% 6%,#E6E2FB,transparent 70%),radial-gradient(55% 34% at 100% 42%,#FDE7D8,transparent 70%),radial-gradient(70% 40% at 15% 100%,#DDF2E9,transparent 70%)';
-    }else if(d.dataset.pstyle==='ember'){
+    }else if(d.dataset.pstyle==='ember'&&PMQ.matches){
       tcol=dark?'#0B0B0D':'#F4F4F1';
       st.backgroundColor=tcol;st.backgroundImage='none';
     }
@@ -1690,7 +1695,7 @@ function buildSettingsUI(){
 
 /* ---------- STUDIO: own picture behind the song card ---------- */
 let EMBG=LS.get('sf_em_bg',null),EMTOP=null,EMTbusy=false;
-const embgOn=()=>S.pstyle==='ember'&&S.embg==='on'&&!!EMBG;
+const embgOn=()=>emOn()&&S.embg==='on'&&!!EMBG;
 function embgSync(){
   const d=document.documentElement,on=embgOn();
   d.dataset.embg=on?'on':'off';
@@ -2070,7 +2075,7 @@ function onYtError(){
 function icons(){
   $('playIcon').innerHTML=$('mIcon').innerHTML=playing?PAUSE:PLAY;
   /* Studio: line-style play / pause (outlined circle), like every other Studio button */
-  if(S.pstyle==='ember')$('playIcon').innerHTML=playing
+  if(emOn())$('playIcon').innerHTML=playing
     ?'<circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.05"/><path d="M9.7 8.8v6.4M14.3 8.8v6.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>'
     :'<circle cx="12" cy="12" r="10.5" fill="none" stroke="currentColor" stroke-width="1.05"/><path d="M10.2 9.1Q10.2 8.2 11 8.7L15.2 11.2Q16 12 15.2 12.8L11 15.3Q10.2 15.8 10.2 14.9Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>';
   if(activeTab==='artists'&&!avOpen){try{renderArtists()}catch(e){}}
@@ -2080,8 +2085,8 @@ function icons(){
 }
 
 const fmt=s=>{
-  if(!Number.isFinite(s)||s<0)return S.pstyle==='ember'?'00:00':'0:00';
-  const m=Math.floor(s/60);return (S.pstyle==='ember'?String(m).padStart(2,'0'):m)+':'+String(Math.floor(s%60)).padStart(2,'0');
+  if(!Number.isFinite(s)||s<0)return emOn()?'00:00':'0:00';
+  const m=Math.floor(s/60);return (emOn()?String(m).padStart(2,'0'):m)+':'+String(Math.floor(s%60)).padStart(2,'0');
 };
 
 function setProg(p){
@@ -2437,18 +2442,9 @@ function hydrateLoc(v,im,t,a){
 
 function thumbOf(v){
   if(v.local)return ARTC[v.videoId]||fallbackArt(v);
-
-  /* Prefer the backend's matched YouTube Music album artwork.
-     Data Saver must not replace genuine Music artwork with a YouTube video thumbnail. */
-  const t=Array.isArray(v.videoThumbnails)?v.videoThumbnails:[];
-  const musicArt=v.artworkSource==='youtube-music';
-  const best=t.find(x=>x&&x.quality==='maxres'&&x.url)
-    ||t.find(x=>x&&x.quality==='high'&&x.url)
-    ||t.find(x=>x&&x.url);
-  if(musicArt&&best)return best.url;
-
   if(S.saver==='on')return `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`;
-  return(best&&best.url)||`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;
+  const t=v.videoThumbnails||[];
+  return(t.find(x=>x.quality==='maxres')||t.find(x=>x.quality==='high')||t.find(x=>x.quality==='medium')||t[0]||{}).url||`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;
 }
 
 function fbThumb(im,id){
@@ -2478,12 +2474,12 @@ let curTint='';
 /* Aurora: the page background is a pale veil over the cover colours, so the status bar
    colour is the cover colour lightened the same way (no dark brown band on top). */
 function auroraTone(col){
-  if(S.pstyle==='ember'&&document.documentElement.dataset.theme==='dark'&&!(typeof embgOn==='function'&&(()=>{try{return embgOn()}catch(e){return false}})())){
+  if(emOn()&&document.documentElement.dataset.theme==='dark'&&!(typeof embgOn==='function'&&(()=>{try{return embgOn()}catch(e){return false}})())){
     const m=String(col).match(/\d+(\.\d+)?/g);
     if(m&&m.length>=3)return 'rgb('+[0,1,2].map(i=>Math.round(+m[i]*.5+255*.5)).join(',')+')';
     return col;
   }
-  if(S.pstyle==='ember'&&document.documentElement.dataset.theme==='light'&&!(()=>{try{return embgOn()}catch(e){return false}})()){
+  if(emOn()&&document.documentElement.dataset.theme==='light'&&!(()=>{try{return embgOn()}catch(e){return false}})()){
     const m=String(col).match(/\d+(\.\d+)?/g);
     if(m&&m.length>=3)return 'rgb('+[0,1,2].map(i=>Math.round(+m[i]*.72)).join(',')+')';
     return col;
@@ -2904,7 +2900,7 @@ try{new ResizeObserver(()=>{if(vidMode)syncVideo()}).observe($('az'))}catch(e){}
    is the original design and stays the default. Switch in Settings > Style > Song Card. */
 function applyPStyle(){
   const on=S.pstyle==='aurora'||S.pstyle==='ember';   /* both flat-controls designs */
-  const au=S.pstyle==='aurora';
+  const au=S.pstyle==='aurora'&&PMQ.matches;
   const ctr=document.querySelector('.ctr'),opts=document.querySelector('.opts');
   const sh=$('shBtn'),rp=$('rpBtn');
   if(!ctr||!opts||!sh||!rp)return;
@@ -2917,8 +2913,8 @@ function applyPStyle(){
     if(rp.parentNode!==opts)opts.insertBefore(rp,sh.nextSibling);
   }
   waveEl=$('wave');waveFill=waveEl&&waveEl.firstChild;
-  try{emLayout(S.pstyle==='ember')}catch(e){}
-  try{emWire();emPlace(S.pstyle==='ember');if(S.pstyle==='ember')buildEmber()}catch(e){}
+  try{emLayout(emOn())}catch(e){}
+  try{emWire();emPlace(emOn());if(emOn())buildEmber()}catch(e){}
   try{if(on){buildAgain()}if(au){if(queue[idx])setHomeTint(queue[idx])}else document.documentElement.style.removeProperty('--ht')}catch(e){}
   try{if(mode==='full'&&curTint)paintTint(curTint)}catch(e){}
   if(au){try{updPeeks();if(queue[idx])buildWave(queue[idx])}catch(e){}}
@@ -3089,7 +3085,7 @@ function emWire(){
   q('emMore',e=>{e&&e.stopPropagation&&e.stopPropagation();const pl=$('player');if(pl)pl.classList.toggle('opx')});
   document.querySelectorAll('#emMenu button').forEach(b=>{if(b._w)return;b._w=1;b.addEventListener('click',e=>{e.stopPropagation();$('emMenu').classList.remove('open');const t=$(b.dataset.t);if(t)t.click()})});
   if(!document._emMenuW){document._emMenuW=1;document.addEventListener('click',()=>{const m=$('emMenu');if(m)m.classList.remove('open')})}
-  if(!emObs){emObs=new MutationObserver(()=>{if(S.pstyle==='ember')emQueue()});emObs.observe($('homeGrid'),{childList:true})}
+  if(!emObs){emObs=new MutationObserver(()=>{if(emOn())emQueue()});emObs.observe($('homeGrid'),{childList:true})}
   /* labels under the action buttons of the player */
   const L={lyBtn:'Lyrics',vdBtn:'Video',slBtn:'Sleep',plBtn:'Playlist',shareBtn:'Share'};
   Object.keys(L).forEach(id=>{const b=$(id);if(b&&!b.querySelector('.ol')){const s=document.createElement('span');s.className='ol';s.textContent=L[id];b.appendChild(s)}});
@@ -3288,7 +3284,7 @@ function buildWave(v){
 
 function paintInfo(v){
   $('pThumb').src=$('mThumb').src=thumbOf(v);
-  try{updPeeks();buildWave(v);setHomeTint(v);auroraGreet();if(S.pstyle==='ember')auroraGreet()}catch(e){}
+  try{updPeeks();buildWave(v);setHomeTint(v);auroraGreet();if(emOn())auroraGreet()}catch(e){}
   $('pTitle').textContent=$('mTitle').textContent=sName(v)||'Unknown Song';
   $('pArtist').textContent=$('mArtist').textContent=v.author||(v.local?'My Files':'YouTube');
   setPlayerBg(v);
@@ -3618,9 +3614,7 @@ async function updateMedia(v){
     mk([{src:u,sizes:'512x512',type:(u.match(/^data:([^;]+)/)||[])[1]||'image/jpeg'}]);
     return;
   }
-  /* Use the same selected artwork in the iOS/Android lock-screen metadata. */
-  const u=thumbOf(v);
-  if(u)mk([{src:u,sizes:'512x512',type:'image/jpeg'}]);
+  return;
 }
 
 let lastPS=0;
