@@ -4,6 +4,18 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
+<script>
+/* apply the saved App Design before the first paint, so the app never flashes the Apple design first */
+try{
+  var _s=JSON.parse(localStorage.getItem('sf_settings_v3')||'{}'),_d=document.documentElement,_p=_s.pstyle;
+  if(_p==='aurora'||_p==='ember'){
+    _d.setAttribute('data-pstyle',_p);
+    var _dk=_s.theme==='dark'||(_s.theme!=='light'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches);
+    _d.setAttribute('data-theme',_dk?'dark':'light');
+    _d.style.backgroundColor=_p==='aurora'?(_dk?'#0D0D0F':'#F6F5F2'):(_dk?'#0B0B0D':'#F4F4F1');
+  }
+}catch(e){}
+</script>
 <meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
