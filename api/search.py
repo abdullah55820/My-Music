@@ -88,6 +88,17 @@ def normalize_entry(entry):
         ]
     return result
 
+def hi_art(url):
+    """YouTube Music art links are tiny (60/120px); ask Google's image server for the original size."""
+    import re
+    if not isinstance(url, str) or not re.search(r"googleusercontent\.com|ggpht\.com", url):
+        return url
+    if re.search(r"=w\d+-h\d+", url):
+        return re.sub(r"=w\d+-h\d+[^\s?]*$", "=w1200-h1200-l90-rj", url)
+    if re.search(r"=s\d+", url):
+        return re.sub(r"=s\d+[^\s?]*$", "=s1200", url)
+    return url
+
 def search_youtube(query, page):
     start = (page - 1) * RESULTS_PER_PAGE + 1
     search_term = "ytsearch{}:{}".format(start + RESULTS_PER_PAGE - 1, query)
@@ -146,8 +157,8 @@ def add_youtube_music_artwork(query, results, page):
             urls = [t.get("url") for t in thumbs if isinstance(t, dict) and t.get("url")]
             if video_id and urls:
                 artwork_by_id[video_id] = [
-                    {"quality": "high", "url": urls[0]},
-                    {"quality": "maxres", "url": urls[-1]},
+                    {"quality": "high", "url": hi_art(urls[0])},
+                    {"quality": "maxres", "url": hi_art(urls[-1])},
                 ]
 
         for result in results:

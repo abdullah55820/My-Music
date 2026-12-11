@@ -2481,7 +2481,17 @@ function thumbOf(v){
   if(v.local)return ARTC[v.videoId]||fallbackArt(v);
   if(S.saver==='on')return `https://i.ytimg.com/vi/${v.videoId}/mqdefault.jpg`;
   const t=v.videoThumbnails||[];
-  return(t.find(x=>x.quality==='maxres')||t.find(x=>x.quality==='high')||t.find(x=>x.quality==='medium')||t[0]||{}).url||`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;
+  const u=(t.find(x=>x.quality==='maxres')||t.find(x=>x.quality==='high')||t.find(x=>x.quality==='medium')||t[0]||{}).url;
+  return u?hiArt(u):`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;
+}
+/* YouTube Music cover art comes as a tiny 60/120px link; asking Google's image server for the big size gives the original quality */
+function hiArt(u){
+  if(typeof u!=='string')return u;
+  if(/googleusercontent\.com|ggpht\.com/.test(u)){
+    if(/=w\d+-h\d+/.test(u))return u.replace(/=w\d+-h\d+[^\s?]*$/,'=w1200-h1200-l90-rj');
+    if(/=s\d+/.test(u))return u.replace(/=s\d+[^\s?]*$/,'=s1200');
+  }
+  return u;
 }
 
 function fbThumb(im,id){
