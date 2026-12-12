@@ -4002,6 +4002,15 @@ function card(v,i,list,rm){
   return c;
 }
 
+/* movies, clips, trailers and the like are not songs: dropped from every feed (unless the person searched for such a word) */
+const MOVIE_RE=/\b(trailers?|teasers?|full (movie|film|natok|episode)|(movie|film|drama|natok|dialogue|dialog|fight|comedy|romantic) (clip|scene|scenes)|movie|web ?series|episodes?|short film|promo|making of|behind the scenes|first look|motion poster|glimpse|reaction|review|dubbed)\b|ট্রেলার|টিজার|সম্পূর্ণ (মুভি|সিনেমা|নাটক)|নাটক|সিনেমা|মুভি/i;
+const MOVIE_OK=/\b(from|ost|title track|theme)\b|[“"'].+[”"']/i;
+function isMovieClip(v){
+  const t=String((v&&v.title)||'');
+  if(v&&v.lengthSeconds>900)return true;
+  if(/\b(trailers?|teasers?|full (movie|film|natok|episode)|web ?series|short film|motion poster|first look)\b|ট্রেলার|টিজার/i.test(t))return true;
+  return MOVIE_RE.test(t)&&!/\bsong\b|\blyrical\b|\baudio\b|\bofficial video\b/i.test(t)&&!MOVIE_OK.test(t);
+}
 async function fetchSongs(q,page,ctl){
   try{
     const r=await fetch(`${SEARCH_API}?q=${encodeURIComponent(q)}&page=${page}`,{
@@ -4010,7 +4019,8 @@ async function fetchSongs(q,page,ctl){
     if(!r.ok)throw new Error(`Search server ${r.status}`);
     const data=await r.json();
     if(!Array.isArray(data))throw new Error('Invalid search response');
-    return data.filter(v=>v&&v.type==='video'&&v.videoId&&(!v.published||v.published>=MIN_TS));
+    const askedClip=MOVIE_RE.test(q);
+    return data.filter(v=>v&&v.type==='video'&&v.videoId&&(!v.published||v.published>=MIN_TS)&&(askedClip||!isMovieClip(v)));
   }catch(e){
     if(e.name==='AbortError')return null;
     console.warn('SoundFlow search:',e);
@@ -6318,11 +6328,22 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   document.addEventListener('selectstart',e=>{if(!isField(e.target))e.preventDefault()});
   document.addEventListener('dblclick',e=>{if(!isField(e.target))e.preventDefault()});
 
-  /* ---- Apple UI: drag the cover sideways = next / previous song (left = next, right = previous) ---- */
+  /* ---- Apple UI: drag the cover sideways = next / previous song (left = next, right = previous).
+     The neighbour's cover comes in beside it; the new song only starts once that cover has settled in the middle ---- */
   {const art=$('art');
    if(art){
-    let sx=0,sy=0,dx=0,lock=0,t0=0,on=false;
-    const appleArt=()=>(S.pstyle==='apple'||!PMQ.matches)&&mode==='full'&&queue.length>1&&idx>=0;
+    let sx=0,sy=0,dx=0,lock=0,t0=0,on=false,nb=null,busy=false,gap=18;
+    const appleArt=()=>(S.pstyle==='apple'||!PMQ.matches)&&mode==='full'&&queue.length>1&&idx>=0&&!busy;
+    const mkNb=side=>{ /* side: +1 = right neighbour (next), -1 = left neighbour (previous) */
+      const n=queue.length,v=queue[(idx+side+n)%n];if(!v)return null;
+      const par=art.parentElement;if(getComputedStyle(par).position==='static')par.style.position='relative';
+      const cs=getComputedStyle(art),el=document.createElement('div');
+      const im=document.createElement('img');im.alt='';im.src=thumbOf(v);im.style.cssText='width:100%;height:100%;object-fit:cover;display:block';
+      el.appendChild(im);
+      el.style.cssText='position:absolute;left:'+art.offsetLeft+'px;top:'+art.offsetTop+'px;width:'+art.offsetWidth+'px;height:'+art.offsetHeight+'px;border-radius:'+cs.borderRadius+';overflow:hidden;pointer-events:none;background:#222;z-index:'+(+cs.zIndex||0)+';will-change:transform;transform:translateX('+side*(art.offsetWidth+gap)+'px)';
+      par.appendChild(el);el.dataset.side=side;return el;
+    };
+    const place=x=>{art.style.transform='translateX('+x+'px)';if(nb)nb.el.style.transform='translateX('+(x+nb.side*(art.offsetWidth+gap))+'px)'};
     art.addEventListener('touchstart',e=>{on=e.touches.length===1&&appleArt();if(!on)return;sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;lock=0;t0=Date.now();art.style.transition='none'},{passive:true});
     art.addEventListener('touchmove',e=>{
       if(!on)return;
@@ -6330,24 +6351,31 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
       if(!lock){if(Math.abs(x)>8&&Math.abs(x)>Math.abs(y)*1.2)lock=1;else if(Math.abs(y)>8){lock=2}}
       if(lock!==1)return;
       e.preventDefault();dx=x;
-      art.style.transform='translateX('+dx+'px) rotate('+(dx/art.offsetWidth*6)+'deg)';art.style.opacity=String(1-Math.min(.5,Math.abs(dx)/art.offsetWidth*.6));
+      const side=dx<0?1:-1;
+      if(!nb||nb.side!==side){if(nb)nb.el.remove();const el=mkNb(side);nb=el?{el,side}:null}
+      place(dx);
     },{passive:false});
     const end=()=>{
       if(!on)return;on=false;
       if(lock!==1){return}
       const w=art.offsetWidth,fast=Math.abs(dx)/Math.max(1,Date.now()-t0)>0.5;
-      if(Math.abs(dx)>w*0.28||(fast&&Math.abs(dx)>40)){
-        const dir=dx<0?-1:1;
-        art.style.transition='transform .16s ease-out,opacity .16s ease-out';
-        art.style.transform='translateX('+dir*w*1.1+'px)';art.style.opacity='0';
+      const T='transform .24s cubic-bezier(.2,.8,.2,1)';
+      if(nb&&(Math.abs(dx)>w*0.28||(fast&&Math.abs(dx)>40))){
+        busy=true;const side=nb.side,el=nb.el;
+        art.style.transition=T;el.style.transition=T;
+        place(-side*(w+gap));
         setTimeout(()=>{
-          try{dir<0?next():prev()}catch(e){}
-          art.style.transition='none';art.style.transform='translateX('+(-dir*w*0.6)+'px)';
-          requestAnimationFrame(()=>requestAnimationFrame(()=>{art.style.transition='transform .22s ease-out,opacity .22s ease-out';art.style.transform='';art.style.opacity='';setTimeout(()=>{art.style.transition=''},260)}));
-        },160);
+          /* the neighbour cover now sits in the middle: start the song, hand over to the real cover, drop the copy */
+          try{side>0?next():prev()}catch(e){}
+          art.style.transition='none';art.style.transform='';
+          requestAnimationFrame(()=>requestAnimationFrame(()=>{el.remove();art.style.transition='';busy=false}));
+          nb=null;
+        },250);
       }else{
-        art.style.transition='transform .2s ease-out,opacity .2s ease-out';art.style.transform='';art.style.opacity='';
-        setTimeout(()=>{art.style.transition=''},220);
+        art.style.transition=T;if(nb)nb.el.style.transition=T;
+        place(0);
+        const el=nb&&nb.el;nb=null;
+        setTimeout(()=>{if(el)el.remove();art.style.transition=''},260);
       }
     };
     art.addEventListener('touchend',end);art.addEventListener('touchcancel',end);
