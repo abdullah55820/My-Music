@@ -138,34 +138,88 @@ def search_youtube(query, page):
     # Return YouTube results immediately; avoid a second synchronous artwork API call.
     return results
 
+_ART_CACHE = {}
+
+def _norm_title(text):
+    import re
+    t = (text or "").split("|")[0]
+    t = re.sub(r"[\(\[\{].*?[\)\]\}]", " ", t)
+    t = re.sub(r"(?i)\b(official|video|music|song|lyrical|lyrics|full|hd|4k|audio|mv|new)\b", " ", t)
+    return re.sub(r"\s+", " ", re.sub(r"[^\w\u0980-\u09ff\u0900-\u097f ]", " ", t.lower())).strip()
+
+def _music_art_for(result):
+    """Find the YouTube Music cover for one result by searching its own title + artist."""
+    import difflib
+    vid = result.get("videoId")
+    if vid in _ART_CACHE:
+        return _ART_CACHE[vid]
+    title = _norm_title(result.get("title"))
+    if not title:
+        return None
+    term = "{} {}".format(title, clean_text(result.get("author")) or "").strip()
+    art = None
+    try:
+        for song in _YTMUSIC.search(term, filter="songs", limit=3) or []:
+            if not isinstance(song, dict):
+                continue
+            urls = [t.get("url") for t in (song.get("thumbnails") or []) if isinstance(t, dict) and t.get("url")]
+            if not urls:
+                continue
+            if clean_text(song.get("videoId")) == vid or difflib.SequenceMatcher(None, _norm_title(song.get("title")), title).ratio() >= 0.62:
+                art = [{"quality": "high", "url": hi_art(urls[0])}, {"quality": "maxres", "url": hi_art(urls[-1])}]
+                break
+    except Exception:
+        return None
+    if len(_ART_CACHE) > 3000:
+        _ART_CACHE.clear()
+    _ART_CACHE[vid] = art
+    return art
+
 def add_youtube_music_artwork(query, results, page):
     global _YTMUSIC, _YTMUSIC_DISABLED
-    if not results or page != 1 or YTMusic is None or _YTMUSIC_DISABLED:
+    if not results or YTMusic is None or _YTMUSIC_DISABLED:
         return
 
     try:
         if _YTMUSIC is None:
             _YTMUSIC = YTMusic()
 
-        songs = _YTMUSIC.search(query, filter="songs", limit=RESULTS_PER_PAGE)
-        artwork_by_id = {}
-        for song in songs or []:
-            if not isinstance(song, dict):
-                continue
-            video_id = clean_text(song.get("videoId"))
-            thumbs = song.get("thumbnails") or []
-            urls = [t.get("url") for t in thumbs if isinstance(t, dict) and t.get("url")]
-            if video_id and urls:
-                artwork_by_id[video_id] = [
-                    {"quality": "high", "url": hi_art(urls[0])},
-                    {"quality": "maxres", "url": hi_art(urls[-1])},
-                ]
+        if page == 1:
+            songs = _YTMUSIC.search(query, filter="songs", limit=RESULTS_PER_PAGE)
+            artwork_by_id = {}
+            for song in songs or []:
+                if not isinstance(song, dict):
+                    continue
+                video_id = clean_text(song.get("videoId"))
+                thumbs = song.get("thumbnails") or []
+                urls = [t.get("url") for t in thumbs if isinstance(t, dict) and t.get("url")]
+                if video_id and urls:
+                    artwork_by_id[video_id] = [
+                        {"quality": "high", "url": hi_art(urls[0])},
+                        {"quality": "maxres", "url": hi_art(urls[-1])},
+                    ]
+            for result in results:
+                music_art = artwork_by_id.get(result.get("videoId"))
+                if music_art:
+                    result["videoThumbnails"] = music_art
+                    result["artworkSource"] = "youtube-music"
 
-        for result in results:
-            music_art = artwork_by_id.get(result.get("videoId"))
-            if music_art:
-                result["videoThumbnails"] = music_art
-                result["artworkSource"] = "youtube-music"
+        # every result the search above did not cover: look its cover up by title + artist, in parallel
+        todo = [r for r in results if r.get("artworkSource") != "youtube-music"]
+        if todo:
+            from concurrent.futures import ThreadPoolExecutor, wait
+            ex = ThreadPoolExecutor(max_workers=8)
+            futs = {ex.submit(_music_art_for, r): r for r in todo}
+            done, _ = wait(list(futs), timeout=4)
+            for f in done:
+                try:
+                    art = f.result()
+                except Exception:
+                    art = None
+                if art:
+                    futs[f]["videoThumbnails"] = art
+                    futs[f]["artworkSource"] = "youtube-music"
+            ex.shutdown(wait=False)
     except Exception:
         LOG.warning("YouTube Music artwork lookup failed; using YouTube thumbnails", exc_info=True)
 
