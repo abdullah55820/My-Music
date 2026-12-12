@@ -210,7 +210,7 @@ def add_youtube_music_artwork(query, results, page):
             from concurrent.futures import ThreadPoolExecutor, wait
             ex = ThreadPoolExecutor(max_workers=8)
             futs = {ex.submit(_music_art_for, r): r for r in todo}
-            done, _ = wait(list(futs), timeout=4)
+            done, _ = wait(list(futs), timeout=3)
             for f in done:
                 try:
                     art = f.result()
@@ -276,6 +276,7 @@ class handler(BaseHTTPRequestHandler):
 
         try:
             results = search_youtube(query, page)
+            add_youtube_music_artwork(query, results, page)
             json_response(self, 200, results)
         except Exception as exc:
             LOG.exception("SoundFlow YouTube search failed")
