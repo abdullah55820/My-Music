@@ -6318,6 +6318,29 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   document.addEventListener('selectstart',e=>{if(!isField(e.target))e.preventDefault()});
   document.addEventListener('dblclick',e=>{if(!isField(e.target))e.preventDefault()});
 
+  /* ---- Apple UI: double tap the right half of the cover = +10s, left half = -10s ---- */
+  {const art=$('art');let lt=0,lx=0,dx=0,dy=0,moved=false;
+   if(art){
+    art.addEventListener('pointerdown',e=>{dx=e.clientX;dy=e.clientY;moved=false});
+    art.addEventListener('pointermove',e=>{if(Math.abs(e.clientX-dx)>10||Math.abs(e.clientY-dy)>10)moved=true});
+    art.addEventListener('pointerup',e=>{
+      if(moved||(S.pstyle!=='apple'&&PMQ.matches))return;
+      const now=Date.now();
+      if(now-lt<320&&Math.abs(e.clientX-lx)<60){
+        lt=0;
+        const r=art.getBoundingClientRect(),fwd=e.clientX>r.left+r.width/2,d=durT();
+        if(!canPlay()||queue[idx]==null)return;
+        const t=Math.max(0,Math.min(d>1?d-1:1e9,curT()+(fwd?10:-10)));
+        seekT(t);
+        const b=document.createElement('div');b.textContent=fwd?'+10s':'-10s';
+        b.style.cssText='position:absolute;top:50%;'+(fwd?'right':'left')+':14%;transform:translateY(-50%) scale(.8);padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:700 16px system-ui;pointer-events:none;opacity:0;transition:opacity .15s,transform .15s;z-index:5';
+        if(getComputedStyle(art).position==='static')art.style.position='relative';
+        art.appendChild(b);requestAnimationFrame(()=>{b.style.opacity='1';b.style.transform='translateY(-50%) scale(1)'});
+        setTimeout(()=>{b.style.opacity='0';setTimeout(()=>b.remove(),200)},500);
+      }else{lt=now;lx=e.clientX}
+    });
+   }}
+
   /* ---- 2. settings: swipe right = back ---- */
   const sp=$('sp');
   let sw=null;
