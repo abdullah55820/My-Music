@@ -3499,11 +3499,15 @@ function closePlayer(){
 
 function playAt(i,list){
   if(list)artistPlaybackName=(avOpen&&list===ART.videos&&avA)?avA.n:'';
-  if(list)queue=isLiveQ(list)?list:list.slice();
+  let smartFirst=false;
+  /* a song tapped in Home / Search plays on its own and is followed by similar songs (same artist + language), not by the next random card */
+  if(list&&(list===D.home.videos||list===D.search.videos)&&list[i]&&list[i].videoId&&!list[i].local){queue=[list[i]];i=0;smartFirst=true}
+  else if(list)queue=isLiveQ(list)?list:list.slice();
   const v=queue[i];
   if(!v||!v.videoId)return;
 
   idx=i;
+  if(smartFirst){const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)}
   addHist(v);
   if(mode==='closed'){mode='mini';$('mini').classList.add('visible');apply()}
   setInfo(v);
