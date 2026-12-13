@@ -3341,12 +3341,13 @@ function ymList(title,id){
   flat.forEach((v,i)=>m.append(ymRowBtn(v,i,flat)));
   h.hidden=true;m.hidden=false;window.scrollTo(0,0);
 }
-function ymBack(){
-  ymTok++;if(ymIO){ymIO.disconnect();ymIO=null}
-  $('ymMood').hidden=true;$('ymHome').hidden=false;
+function ymBack(){if(ymLayer)history.back();else ymClose()}
+function ymClose(){
+  ymLayer=false;ymTok++;if(ymIO){ymIO.disconnect();ymIO=null}
+  $('ymMood').hidden=true;$('ymHome').hidden=false;window.scrollTo(0,ymScr);
   document.querySelectorAll('.ymchip.on').forEach(c=>c.classList.remove('on'));
 }
-let ymIO=null,ymTok=0;
+let ymIO=null,ymTok=0,ymLayer=false,ymScr=0;
 /* open one option (a tile or a mood chip): all its songs, and more keep coming while you scroll */
 async function ymOpen(title,q,btn,seed){
   const my=++ymTok;
@@ -3358,6 +3359,7 @@ async function ymOpen(title,q,btn,seed){
   bk.onclick=ymBack;bar.append(bk,ymEl('span',null,title));m.append(bar);
   const box=ymEl('div');m.append(box);
   const sk=ymEl('div','ymsk');m.append(sk);
+  if(!ymLayer){ymLayer=true;ymScr=scrollY;pushLayer(ymClose)}
   $('ymHome').hidden=true;m.hidden=false;window.scrollTo(0,0);
   const qs=[q,q+' new',q+' hits',q+' best songs'],list=[],seen=new Set();
   let page=0,busy=false,dry=0,done=false;
@@ -3365,12 +3367,12 @@ async function ymOpen(title,q,btn,seed){
   const more=async()=>{
     if(busy||done||my!==ymTok)return;busy=true;
     try{
-      const n=page++,qq=qs[n%qs.length],pg=1+Math.floor(n/qs.length);
-      const r=await fetchSongs(qq,pg,new AbortController());
+      const take=page===0?3:1,n0=page;page+=take;      /* the first fill asks 3 searches at once */
+      const rs=await Promise.all(Array.from({length:take},(_,k)=>{const n=n0+k;return fetchSongs(qs[n%qs.length],1+Math.floor(n/qs.length),new AbortController())}));
       if(my!==ymTok)return;
       let add=0;
-      (r||[]).forEach(v=>{if(!v||!v.videoId||seen.has(v.videoId)||notForAll(v))return;seen.add(v.videoId);list.push(v);box.append(ymRowBtn(v,list.length-1,list));add++});
-      dry=add?0:dry+1;if(dry>=3||page>40)done=true;
+      rs.flatMap(r=>r||[]).forEach(v=>{if(!v||!v.videoId||seen.has(v.videoId)||notForAll(v))return;seen.add(v.videoId);list.push(v);box.append(ymRowBtn(v,list.length-1,list));add++});
+      dry=add?0:dry+1;if(dry>=3||page>60)done=true;
     }finally{busy=false}
     if(done)sk.remove();
     else if(sk.getBoundingClientRect().top<innerHeight+800)more();
