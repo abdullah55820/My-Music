@@ -2957,13 +2957,13 @@ function ytmBuild(){
     r.append(im,t,a);
     r.onclick=()=>{
       if(!shown)return;
-      queue=shown.songs.slice();           /* this list becomes the play queue */
+      if(queue!==shown.songs){shown.songs._keep=1;queue=shown.songs}   /* the list you see is the play queue */
       playAt(i);                            /* the queue stays open */
     };
     return r;
   };
   function render(keep){
-    const qt=$('ytmQt');if(qt)qt.textContent=shown?((sName(shown.songs[0])||'Similar songs')+' Mix'):'Similar songs';
+    const qt=$('ytmQt');if(qt)qt.textContent=shown?(shown.t||((sName(shown.songs[0])||'Similar songs')+' Mix')):'Similar songs';
     if(keep&&shown){list.querySelectorAll('.qr').forEach((r,i)=>r.classList.toggle('cur',i===shown.cur));return}
     list.replaceChildren();
     if(!shown){const m=document.createElement('div');m.className='qmsg';m.textContent=loading?'Finding similar songs…':'No songs found';list.appendChild(m);return}
@@ -2973,12 +2973,13 @@ function ytmBuild(){
   async function build(){
     const cur=queue[idx];
     if(!cur||cur.local||loading)return;
-    if(shown&&shown.songs.some(x=>x.videoId===cur.videoId))return;   /* the song is already in this list: keep it */
+    if(shown&&shown.songs===queue)return;                       /* the list on the sheet already is the queue */
+    if(queue._keep||queue._src){shown={id:cur.videoId,songs:queue,cur:idx,t:queue._src?'Up next':null};render();return}   /* a list you chose (album, tile, this sheet) */
     loading=true;shown=null;render();
     const q0=queue,i0=idx;
     try{
       const songs=await ytmList(cur);
-      if(songs&&songs.length>1&&queue===q0&&idx===i0){shown={id:cur.videoId,songs,cur:0}}
+      if(songs&&songs.length>1&&queue===q0&&idx===i0){songs._keep=1;queue=songs;idx=0;shown={id:cur.videoId,songs,cur:0}}   /* Next / Previous now follow the list on the sheet */
     }finally{loading=false;render();try{const c=queue[idx];if(c&&(!shown||shown.id!==c.videoId)&&!(shown&&shown.songs.some(x=>x.videoId===c.videoId)))setTimeout(()=>window.ytmSong&&window.ytmSong(),300)}catch(e){}}
   }
   const setP=p=>{const pl2=$('player');if(pl2)pl2.style.setProperty('--qp',p.toFixed(3))};
@@ -3036,9 +3037,9 @@ function ytmBuild(){
   pl.addEventListener('click',e=>{if(qp.classList.contains('open')&&!e.target.closest('#ytmQ'))closeQ()},true);
   window.ytmSong=()=>{
     const cur=queue[idx];if(!cur)return;
-    if(shown){const k=shown.songs.findIndex(x=>x.videoId===cur.videoId);if(k>=0){shown.cur=k;render(true);return}}
-    /* a new song that is not in the list (picked on Home / Search): the list is now old, make a new one */
-    if(shown&&!loading){shown=null;render()}
+    if(shown&&shown.songs===queue){shown.cur=idx;render(true);return}
+    /* a new song / a new list (picked on Home, Search, an album): the sheet list is old, make a new one */
+    if(!loading){shown=null;render()}
     if(!qp.classList.contains('open'))return;     /* built when the queue is pulled up */
     clearTimeout(window.__ytmT);window.__ytmT=setTimeout(build,900);
   };
