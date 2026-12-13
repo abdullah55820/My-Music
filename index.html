@@ -3199,7 +3199,7 @@ function ytmBuild(){
   async function build(){
     const cur=queue[idx];
     if(!cur||cur.local||loading)return;
-    if(shown&&shown.id===cur.videoId)return;
+    if(shown&&shown.songs.some(x=>x.videoId===cur.videoId))return;   /* the song is already in this list: keep it */
     loading=true;shown=null;render();
     const q0=queue,i0=idx;
     try{
@@ -3263,6 +3263,8 @@ function ytmBuild(){
   window.ytmSong=()=>{
     const cur=queue[idx];if(!cur)return;
     if(shown){const k=shown.songs.findIndex(x=>x.videoId===cur.videoId);if(k>=0){shown.cur=k;render(true);return}}
+    /* a new song that is not in the list (picked on Home / Search): the list is now old, make a new one */
+    if(shown&&!loading){shown=null;render()}
     if(!qp.classList.contains('open'))return;     /* built when the queue is pulled up */
     clearTimeout(window.__ytmT);window.__ytmT=setTimeout(build,900);
   };
