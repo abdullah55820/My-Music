@@ -3279,19 +3279,19 @@ function ymFill(sec,data){
   }
   if(d.k==='cards'||d.k==='video'){
     const r=ymEl('div','ymrow');
-    data.forEach((v,i)=>{const b=ymEl('button','ymc'+(d.k==='video'?' ymv':''));b.type='button';b.append(ymImg(v),ymEl('b',null,sName(v)||v.title||''),ymEl('span',null,(d.alb?'Song • ':'')+(v.author||'')));b.onclick=()=>playMini(i,data);r.append(b)});
+    data.forEach((v,i)=>{const b=ymEl('button','ymc'+(d.k==='video'?' ymv':''));b.type='button';b.append(ymImg(v),ymEl('b',null,sName(v)||v.title||''),ymEl('span',null,(d.alb?'Song • ':'')+(v.author||'')));b.onclick=()=>{if(d.k==='video'){playMini(i,data);return}const a=ymAlb(v);ymOpen(a.n,a.q,null,[v])};r.append(b)});
     body.append(r);return;
   }
   if(d.k==='collage'){
     const r=ymEl('div','ymrow');
-    data.forEach(t=>{if(!t.songs||t.songs.length<2)return;const b=ymEl('button','ymc');b.type='button';b.append(ymCo(t.songs),ymEl('b',null,t.n),ymEl('span',null,'Mix • '+t.songs.length+' songs'));b.onclick=()=>playMini(0,t.songs);r.append(b)});
+    data.forEach(t=>{if(!t.songs||t.songs.length<2)return;const b=ymEl('button','ymc');b.type='button';b.append(ymCo(t.songs),ymEl('b',null,t.n),ymEl('span',null,'Mix • '+t.songs.length+' songs'));b.onclick=()=>{const x=d.items.find(z=>z[0]===t.n);ymOpen(t.n,x?x[1]:t.n,null,t.songs)};r.append(b)});
     body.append(r);return;
   }
   if(d.k==='pl'){
     const r=ymEl('div','ymrow');
     data.forEach(t=>{if(!t.songs||t.songs.length<3)return;
-      const c=ymEl('div','ympl');const cv=ymEl('img','cv');cv.alt='';cv.src=thumbOf(t.songs[0]);
-      const hd=ymEl('div','hd'),tx=ymEl('div');tx.append(ymEl('b',null,t.n),ymEl('span',null,'Mix • '+t.songs.length+' songs'));
+      const c=ymEl('div','ympl');const cv=ymEl('img','cv');cv.alt='';cv.src=thumbOf(t.songs[0]);const opn=()=>{const x=d.items.find(z=>z[0]===t.n);ymOpen(t.n,x?x[1]:t.n,null,t.songs)};cv.onclick=opn;
+      const hd=ymEl('div','hd'),tx=ymEl('div');tx.append(ymEl('b',null,t.n),ymEl('span',null,'Playlist • '+t.songs.length+' songs'));tx.onclick=opn;
       const pb=ymEl('button');pb.type='button';pb.innerHTML=YM_PLAY;pb.onclick=()=>playMini(0,t.songs);hd.append(tx,pb);
       c.append(cv,hd);t.songs.slice(0,3).forEach((v,i)=>c.append(ymRowBtn(v,i,t.songs)));r.append(c)});
     body.append(r);return;
@@ -3348,7 +3348,7 @@ function ymBack(){
 }
 let ymIO=null,ymTok=0;
 /* open one option (a tile or a mood chip): all its songs, and more keep coming while you scroll */
-async function ymOpen(title,q,btn){
+async function ymOpen(title,q,btn,seed){
   const my=++ymTok;
   if(ymIO){ymIO.disconnect();ymIO=null}
   document.querySelectorAll('.ymchip.on').forEach(c=>c.classList.remove('on'));
@@ -3361,6 +3361,7 @@ async function ymOpen(title,q,btn){
   $('ymHome').hidden=true;m.hidden=false;window.scrollTo(0,0);
   const qs=[q,q+' new',q+' hits',q+' best songs'],list=[],seen=new Set();
   let page=0,busy=false,dry=0,done=false;
+  (seed||[]).forEach(v=>{if(v&&v.videoId&&!seen.has(v.videoId)){seen.add(v.videoId);list.push(v);box.append(ymRowBtn(v,list.length-1,list))}});
   const more=async()=>{
     if(busy||done||my!==ymTok)return;busy=true;
     try{
@@ -3378,6 +3379,8 @@ async function ymOpen(title,q,btn){
   ymIO.observe(sk);
   more();
 }
+/* an album / playlist: its songs are listed first, the rest of the artist or film follows while you scroll */
+const ymAlb=v=>{const m=/\(\s*From\s+["\u201c\u201d']?([^"\u201c\u201d')]+)/i.exec(String(v.title||''));return m?{n:m[1].trim(),q:m[1].trim()+' songs'}:{n:sName(v)||v.title||'',q:(v.author||sName(v)||'')+' songs'}};
 const ymMoodGo=(btn,q,name)=>{if(btn.classList.contains('on')){ymBack();return}ymOpen(name,q,btn)};
 function ymBuild(){
   const home=$('ymHome');if(!home)return;
