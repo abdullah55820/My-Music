@@ -3363,7 +3363,15 @@ async function ymOpen(title,q,btn,seed){
   $('ymHome').hidden=true;m.hidden=false;window.scrollTo(0,0);
   const qs=[q,q+' new',q+' hits',q+' best songs'],list=[],seen=new Set();
   let page=0,busy=false,dry=0,done=false;
-  (seed||[]).forEach(v=>{if(v&&v.videoId&&!seen.has(v.videoId)){seen.add(v.videoId);list.push(v);box.append(ymRowBtn(v,list.length-1,list))}});
+  /* every song of this list is also added to the play queue, so Next / Previous stay inside it and it keeps growing while you scroll */
+  const addRow=v=>{
+    const i=list.length;list.push(v);
+    const b=ymRowBtn(v,i,list);
+    b.onclick=()=>{playMini(i,list);if(queue[idx]&&queue[idx].videoId===v.videoId)queue._src=list};
+    box.append(b);
+    if(queue._src===list&&!queue.some(x=>x.videoId===v.videoId))queue.push(v);
+  };
+  (seed||[]).forEach(v=>{if(v&&v.videoId&&!seen.has(v.videoId)){seen.add(v.videoId);addRow(v)}});
   const more=async()=>{
     if(busy||done||my!==ymTok)return;busy=true;
     try{
@@ -3371,7 +3379,7 @@ async function ymOpen(title,q,btn,seed){
       const rs=await Promise.all(Array.from({length:take},(_,k)=>{const n=n0+k;return fetchSongs(qs[n%qs.length],1+Math.floor(n/qs.length),new AbortController())}));
       if(my!==ymTok)return;
       let add=0;
-      rs.flatMap(r=>r||[]).forEach(v=>{if(!v||!v.videoId||seen.has(v.videoId)||notForAll(v))return;seen.add(v.videoId);list.push(v);box.append(ymRowBtn(v,list.length-1,list));add++});
+      rs.flatMap(r=>r||[]).forEach(v=>{if(!v||!v.videoId||seen.has(v.videoId)||notForAll(v))return;seen.add(v.videoId);addRow(v);add++});
       dry=add?0:dry+1;if(dry>=3||page>60)done=true;
     }finally{busy=false}
     if(done)sk.remove();
