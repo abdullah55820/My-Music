@@ -3214,7 +3214,7 @@ function ytmBuild(){
   /* default = the normal player with "Your Queue" at the bottom.
      Drag it up: the queue rises (stops at 40% of the screen) and the player turns into the YouTube Music queue layout.
      Drag down on the open queue: it goes away first; only a second drag down closes the player. */
-  let y0=0,t0=0,drag2=null,H=0,st0=0,wasOpen=false;
+  let y0=0,t0=0,drag2=null,H=0,st0=0,wasOpen=false,outside=false;
   const ql=$('ytmQl');
   const begin=(e,w)=>{
     y0=e.touches[0].clientY;t0=Date.now();drag2=null;wasOpen=w;H=qp.offsetHeight;st0=ql.scrollTop;
@@ -3222,11 +3222,20 @@ function ytmBuild(){
   };
   const start=()=>{drag2=1;qp.classList.add('drag');plr.classList.add('qdrag');if(!wasOpen){qp.style.transform='translate3d(0,'+H+'px,0)';if(!shown)render();build()}};
   hd.addEventListener('touchstart',e=>{if(e.touches.length===1)begin(e,false)},{passive:true});
-  qp.addEventListener('touchstart',e=>{if(e.touches.length===1&&qp.classList.contains('open'))begin(e,true)},{passive:true});
+  qp.addEventListener('touchstart',e=>{outside=false;if(e.touches.length===1&&qp.classList.contains('open'))begin(e,true)},{passive:true});
+  /* queue open + finger down anywhere above the sheet: that drag only closes the queue, never the card */
+  pl.addEventListener('touchstart',e=>{
+    outside=false;
+    if(e.touches.length===1&&qp.classList.contains('open')&&!e.target.closest('#ytmQ,input,button,.lyr')){outside=true;begin(e,true)}
+  },{capture:true,passive:true});
+  pl.addEventListener('touchmove',e=>{if(outside)move(e)},{capture:true,passive:false});
+  const oend=e=>{if(outside){end(e);outside=false}};
+  pl.addEventListener('touchend',oend,{capture:true,passive:false});
+  pl.addEventListener('touchcancel',oend,{capture:true,passive:false});
   const move=e=>{
     const dy=e.touches[0].clientY-y0;
     if(!drag2){
-      if(wasOpen){e.stopPropagation();if(dy>6&&ql.scrollTop<=0&&st0<=0)start();else return}
+      if(wasOpen){e.stopPropagation();if(dy>6&&(outside||(ql.scrollTop<=0&&st0<=0)))start();else return}
       else{if(dy<-6)start();else return}
     }
     e.stopPropagation();
