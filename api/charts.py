@@ -183,6 +183,7 @@ MOOD_ALIAS = {
     "romance": ("romance", "love"),
     "sad": ("sad",),
     "sleep": ("sleep",),
+    "bengali": ("bengali", "bangla"),
 }
 _MOOD = None
 
@@ -211,7 +212,7 @@ def mood_for(name):
         if params:
             lists = _MOOD.get_mood_playlists(params) or []
             seen = set()
-            for pl in lists[:4]:
+            for pl in lists[: 8 if name.lower() == "bengali" else 4]:
                 pid = pl.get("playlistId")
                 if not pid:
                     continue
@@ -231,7 +232,23 @@ def mood_for(name):
     return out
 
 
+def bangla_pool(src):
+    """Bangladesh mode: only Bangla songs. YouTube Music's own Bengali playlists, else the BD chart filtered by Bengali script."""
+    import random
+    items = list(mood_for("bengali"))
+    if not items:
+        base, _ = charts_for("BD", "top" if src != "vid" else "vid")
+        bn = [x for x in base if re.search(r"[\u0980-\u09ff]", x["title"] + x["author"])]
+        items = bn or base
+    rnd = random.Random({"top": 1, "trend": 2, "vid": 3}.get(src, 1))
+    items = items[:]
+    rnd.shuffle(items)
+    return items
+
+
 def merged(countries, src):
+    if list(countries) == ["BD"]:
+        return bangla_pool(src), False
     lists, fb = [], False
     for c in countries:
         items, f = charts_for(c, src)

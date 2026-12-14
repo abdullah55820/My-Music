@@ -1175,7 +1175,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       <h3>Appearance</h3>
       <div class="row"><div><b>App Design</b></div></div>
       <div class="seg" data-k="pstyle"><button data-v="apple">Apple UI</button><button data-v="ytm">YT Music UI</button></div>
-      <div class="row"><div><b>Country</b><small>Songs come from this country's charts</small></div></div>
+      <div class="row"><div><b>Country</b><small style="display:block;margin-top:2px">India: Indian charts · Bangladesh: only Bangla songs · Both: mixed</small></div></div>
       <div class="seg" data-k="country"><button data-v="IN">India</button><button data-v="BD">Bangladesh</button><button data-v="both">Both</button></div>
       <div class="em-only">
         <div class="row"><div><b>Studio Player Background</b></div></div>
@@ -1656,6 +1656,10 @@ function buildSettingsUI(){
         return;
       }
       save();apply();
+      if(g.dataset.k==='country'){
+        g.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+        try{Object.keys(ymLists).forEach(k=>delete ymLists[k]);ymSaveLists();ymBuilt&&ymRefresh()}catch(err){}
+      }
     });
   });
 }
