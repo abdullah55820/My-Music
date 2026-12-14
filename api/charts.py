@@ -68,6 +68,55 @@ def norm(item):
     return out
 
 
+_ART = {}
+
+
+def is_square(it):
+    return any("googleusercontent" in (t.get("url") or "") or "ggpht" in (t.get("url") or "") for t in it.get("videoThumbnails") or [])
+
+
+def square_art(it):
+    """Music videos come with a 16:9 YouTube frame: look up the real square YouTube Music cover."""
+    import difflib
+    vid = it["videoId"]
+    if vid in _ART:
+        return _ART[vid]
+    art = None
+    try:
+        want = re.sub(r"[\(\[].*?[\)\]]", " ", it["title"]).lower().strip()
+        for r in yt().search("{} {}".format(want, it["author"]).strip(), filter="songs", limit=4) or []:
+            urls = [t.get("url") for t in (r.get("thumbnails") or []) if isinstance(t, dict) and t.get("url")]
+            if not urls:
+                continue
+            ratio = difflib.SequenceMatcher(None, want, str(r.get("title") or "").lower()).ratio()
+            if r.get("videoId") == vid or ratio >= 0.6:
+                art = [{"quality": "high", "url": hi_art(urls[0])}, {"quality": "maxres", "url": hi_art(urls[-1])}]
+                break
+    except Exception:
+        pass
+    _ART[vid] = art
+    return art
+
+
+def enrich(chunk):
+    todo = [c for c in chunk if not is_square(c)]
+    if not todo:
+        return
+    from concurrent.futures import ThreadPoolExecutor, wait
+    ex = ThreadPoolExecutor(max_workers=10)
+    futs = {ex.submit(square_art, c): c for c in todo}
+    done, _ = wait(list(futs), timeout=4)
+    for f in done:
+        try:
+            a = f.result()
+        except Exception:
+            a = None
+        if a:
+            futs[f]["videoThumbnails"] = a
+            futs[f]["artworkSource"] = "youtube-music"
+    ex.shutdown(wait=False)
+
+
 def items_of(block):
     if isinstance(block, dict):
         return block.get("items") or []
@@ -240,7 +289,8 @@ class handler(BaseHTTPRequestHandler):
         start = ((page - 1) * PAGE) % n
         if (page - 1) * PAGE >= n and src == "radio":
             return self._send(200, [])
-        chunk = (items + items)[start:start + PAGE]
+        chunk = [dict(x) for x in (items + items)[start:start + PAGE]]
+        enrich(chunk)
         self._send(200, chunk)
 
     def log_message(self, fmt, *args):
