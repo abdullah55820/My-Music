@@ -156,12 +156,7 @@ def charts_for(country, src):
     if src == "top" and songs:
         out = songs
     elif lists:
-        if src == "vid":
-            pick = lists
-        elif src == "trend":
-            pick = lists[1:2] or lists[:1]
-        else:
-            pick = lists[:1]
+        pick = lists[::-1] if src == "trend" else lists
         seen = set()
         for _, pid in pick:
             for t in playlist_tracks(pid):
