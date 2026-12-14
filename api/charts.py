@@ -41,10 +41,16 @@ def norm(item):
     vid = str(item.get("videoId") or "").strip()
     if len(vid) != 11:
         return None
-    artists = item.get("artists") or []
+    artists = item.get("artists") or item.get("author") and [{"name": item.get("author")}] or []
+    if item.get("duration_seconds") is None and isinstance(item.get("length"), str):
+        try:
+            parts = [int(x) for x in item["length"].split(":")]
+            item["duration_seconds"] = sum(p * 60 ** i for i, p in enumerate(reversed(parts)))
+        except ValueError:
+            pass
     names = [a.get("name") for a in artists if isinstance(a, dict) and a.get("name")]
     author = ", ".join(names) or str(item.get("author") or "YouTube")
-    urls = [t.get("url") for t in (item.get("thumbnails") or []) if isinstance(t, dict) and t.get("url")]
+    urls = [t.get("url") for t in (item.get("thumbnails") or item.get("thumbnail") or []) if isinstance(t, dict) and t.get("url")]
     out = {
         "type": "video",
         "videoId": vid,
