@@ -232,10 +232,61 @@ def mood_for(name):
     return out
 
 
+def bangla_playlists():
+    """Fallback: YouTube Music's own Bangla playlists (found through its playlist search), tracks only."""
+    key = ("banglapl", 0)
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < TTL * 4:
+        return hit[1]
+    out, seen = [], set()
+    try:
+        y = YTMusic(location="BD")
+        for q in ("Bangla songs", "Bengali hits", "Bangladeshi songs"):
+            for pl in (y.search(q, filter="featured_playlists", limit=3) or [])[:3]:
+                pid = pl.get("browseId") or pl.get("playlistId")
+                if not pid:
+                    continue
+                pid = pid[2:] if pid.startswith("VL") else pid
+                try:
+                    tracks = y.get_playlist(pid, limit=40).get("tracks") or []
+                except Exception:
+                    continue
+                for t in tracks:
+                    n = norm(t)
+                    if n and n["videoId"] not in seen:
+                        seen.add(n["videoId"])
+                        out.append(n)
+    except Exception:
+        LOG.warning("bangla playlists failed", exc_info=True)
+    if out:
+        _CACHE[key] = (time.time(), out)
+    return out
+
+
+def debug_info():
+    info = {"ytmusicapi": YTMusic is not None}
+    try:
+        y = YTMusic(location="IN")
+        info["categories"] = {k: [c.get("title") for c in v] for k, v in (y.get_mood_categories() or {}).items()}
+    except Exception as e:
+        info["categories_error"] = str(e)[:200]
+    info["bengali_tracks"] = len(mood_for("bengali"))
+    info["bangla_playlist_tracks"] = len(bangla_playlists())
+    try:
+        ch = yt().get_charts(country="BD") or {}
+        info["bd_chart_keys"] = list(ch.keys())
+        info["bd_songs"] = len(items_of(ch.get("songs")))
+    except Exception as e:
+        info["bd_chart_error"] = str(e)[:200]
+    return info
+
+
 def bangla_pool(src):
     """Bangladesh mode: only Bangla songs. YouTube Music's own Bengali playlists, else the BD chart filtered by Bengali script."""
     import random
     items = list(mood_for("bengali"))
+    if not items:
+        items = bangla_playlists()
     if not items:
         base, _ = charts_for("BD", "top" if src != "vid" else "vid")
         bn = [x for x in base if re.search(r"[\u0980-\u09ff]", x["title"] + x["author"])]
@@ -287,6 +338,8 @@ class handler(BaseHTTPRequestHandler):
         if YTMusic is None:
             return self._send(503, {"error": "ytmusicapi missing"})
         try:
+            if src == "debug":
+                return self._send(200, debug_info())
             if src == "radio":
                 vid = (p.get("id") or [""])[0]
                 items = radio_for(vid) if re.fullmatch(r"[\w-]{11}", vid) else []
