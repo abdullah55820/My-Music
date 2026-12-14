@@ -908,7 +908,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm],:root[data-pstyle=ytm] body{overflow-x:hidden;overflow-x:clip;max-width:100vw}
 :root[data-pstyle=ytm] #emShelves,:root[data-pstyle=ytm] #emS2,:root[data-pstyle=ytm] #emT,:root[data-pstyle=ytm] #emChipSlot .chips,:root[data-pstyle=ytm] #emArt{display:none!important}
 :root[data-pstyle=ytm] #ymHome{display:block}
-:root[data-pstyle=ytm] #emProf{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#7b6cf6,#e0568a);color:#fff;margin-left:4px;align-self:center}
+:root[data-pstyle=ytm] #emProf{width:36px;height:36px;border-radius:50%;background:#f03;color:#fff;margin-left:4px;align-self:center}
 :root[data-pstyle=ytm] #emProf svg{width:20px;height:20px}
 :root[data-pstyle=ytm] .ymchips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px;margin:0 -16px 18px;scrollbar-width:none}
 :root[data-pstyle=ytm] .ymchips::-webkit-scrollbar{display:none}
@@ -1175,8 +1175,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       <h3>Appearance</h3>
       <div class="row"><div><b>App Design</b></div></div>
       <div class="seg" data-k="pstyle"><button data-v="apple">Apple UI</button><button data-v="ytm">YT Music UI</button></div>
-      <div class="row"><div><b>Country</b><small style="display:block;margin-top:2px">India: Indian charts · Bangladesh: only Bangla songs · Both: mixed</small></div></div>
-      <div class="seg" data-k="country"><button data-v="IN">India</button><button data-v="BD">Bangladesh</button><button data-v="both">Both</button></div>
+      <div class="row"><div><b>Country</b><small style="display:block;margin-top:2px">Mix: Hindi + Bangla · Bangla: only Bangla songs, everywhere</small></div></div>
+      <div class="seg" data-k="country"><button data-v="both">Mix</button><button data-v="BD">Bangla</button></div>
       <div class="em-only">
         <div class="row"><div><b>Studio Player Background</b></div></div>
         <div class="btnrow"><button class="sb p" id="embgPick" type="button">Choose from gallery</button><button class="sb d" id="embgDef" type="button">Default (blurred cover)</button></div>
@@ -3232,13 +3232,13 @@ function emRefresh(){if(ytmOn())return ymRefresh();emFresh=false;return emLoad()
 
 /* ---------- YT Music UI home: the real YouTube Music layout, filled with songs from our own search ---------- */
 const YM_KEY='sf_ym_v2';
-const YM_TILES=[['Top songs','@top'],['Trending','@trend'],['Music videos','@vid'],['Replay Mix','@radio'],['Discover','@radio'],['Chill Mix','@radio'],['Energy Mix','@radio'],['Fresh Picks','@radio'],['Your Mix','@radio']];
+const YM_TILES=[['Top songs','@top'],['Trending','@trend'],['Music videos','@vid'],['Replay Mix','@mix:Replay'],['Discover','@mix:Discover'],['Chill Mix','@mix:Chill'],['Energy Mix','@mix:Energy'],['Fresh Picks','@mix:Fresh'],['Your Mix','@mix:Your']];
 const YM_SEC=[
  {id:'again',t:'Listen again',k:'cards',hist:true},
- {id:'comm',t:'From the charts',k:'collage',items:[['Top songs','@top'],['Trending','@trend'],['Music videos','@vid'],['Discover','@radio']]},
+ {id:'comm',t:'From the charts',k:'collage',items:[['Top songs','@top'],['Trending','@trend'],['Music videos','@vid'],['Discover','@mix:Discover']]},
  {id:'mixes',t:'Song mixes',k:'rows',n:16,q:['@radio'],all:1},
  {id:'hits',kick:'The rhythm of the globe',t:'Top songs',k:'cards',arrow:1,q:['@top']},
- {id:'feat',t:'Featured playlists for you',k:'pl',arrow:1,items:[['Top songs','@top'],['Trending','@trend'],['Your Mix','@radio']]},
+ {id:'feat',t:'Featured playlists for you',k:'pl',arrow:1,items:[['Top songs','@top'],['Trending','@trend'],['Your Mix','@mix:Your']]},
  {id:'forg',t:'Based on your listening',k:'cards',q:['@radio']},
  {id:'vid',t:'Music videos for you',k:'video',all:1,q:['@vid']},
  {id:'trend',t:'Trending songs for you',k:'rows',n:16,all:1,q:['@trend']}
@@ -3262,6 +3262,7 @@ async function ymFetch(qs,n,o){
     if(notForAll(v))continue;
     seen.add(v.videoId);out.push(v);if(out.length>=n)break;
   }
+  if(out.length<Math.min(n,8))for(const v of all){if(out.length>=n)break;if(v&&v.videoId&&!seen.has(v.videoId)&&!notForAll(v)){seen.add(v.videoId);out.push(v)}}
   out.forEach(v=>ymUsed.add(v.videoId));
   return out;
 }
@@ -4436,8 +4437,11 @@ function isMovieClip(v){
 /* songs come from the country charts / YouTube Music radio, never from keyword searches: '@top' '@trend' '@vid' '@radio' '@radio:VIDEOID' */
 const CH_API='/api/charts';
 function chartUrl(q,page){
-  const c=(S.country==='IN'||S.country==='BD')?S.country:'IN,BD';
+  const bd=S.country==='BD',c=bd?'BD':'IN,BD';
   let src=q.slice(1),id='';
+  /* Bangla mode: mixes, moods and radios without a seed song also come from the Bangla pool */
+  if(bd&&(src.startsWith('mood:')||src.startsWith('mix:')||src==='radio'))return `${CH_API}?src=bn&name=${encodeURIComponent(src.replace(/^(mood|mix):/,''))}&page=${page}`;
+  if(src.startsWith('mix:'))src='radio';
   if(src.startsWith('mood:'))return `${CH_API}?src=mood&name=${encodeURIComponent(src.slice(5))}&page=${page}`;
   if(src==='radio'||src.startsWith('radio:')){
     id=src.slice(6);src='radio';

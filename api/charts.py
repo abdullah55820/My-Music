@@ -295,7 +295,7 @@ def debug_info():
     return info
 
 
-def bangla_pool(src):
+def bangla_pool(src, seed=None):
     """Bangladesh mode: only Bangla songs. YouTube Music's own Bengali playlists, else the BD chart filtered by Bengali script."""
     import random
     items = [x for x in bangla_playlists() if 0 < x.get("lengthSeconds", 0) <= 600]
@@ -303,7 +303,7 @@ def bangla_pool(src):
         base, _ = charts_for("BD", "top" if src != "vid" else "vid")
         bn = [x for x in base if re.search(r"[\u0980-\u09ff]", x["title"] + x["author"])]
         items = bn or base
-    rnd = random.Random({"top": 1, "trend": 2, "vid": 3}.get(src, 1))
+    rnd = random.Random(seed if seed else {"top": 1, "trend": 2, "vid": 3}.get(src, 1))
     items = items[:]
     rnd.shuffle(items)
     return items
@@ -369,6 +369,10 @@ class handler(BaseHTTPRequestHandler):
             if src == "radio":
                 vid = (p.get("id") or [""])[0]
                 items = radio_for(vid) if re.fullmatch(r"[\w-]{11}", vid) else []
+            elif src == "bn":
+                import zlib
+                nm = (p.get("name") or ["x"])[0][:30]
+                items = bangla_pool("top", zlib.crc32(nm.encode()))
             elif src == "mood":
                 items = mood_for((p.get("name") or [""])[0][:30])
             elif src in ("top", "trend", "vid"):
