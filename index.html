@@ -1174,6 +1174,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       <h3>Appearance</h3>
       <div class="row"><div><b>App Design</b></div></div>
       <div class="seg" data-k="pstyle"><button data-v="apple">Apple UI</button><button data-v="ytm">YT Music UI</button></div>
+      <div class="row"><div><b>Country</b><small>Songs come from this country's charts</small></div></div>
+      <div class="seg" data-k="country"><button data-v="IN">India</button><button data-v="BD">Bangladesh</button><button data-v="both">Both</button></div>
       <div class="em-only">
         <div class="row"><div><b>Studio Player Background</b></div></div>
         <div class="btnrow"><button class="sb p" id="embgPick" type="button">Choose from gallery</button><button class="sb d" id="embgDef" type="button">Default (blurred cover)</button></div>
@@ -1378,7 +1380,7 @@ function goBack(){
 addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 
 /* ---------- SETTINGS ---------- */
-const DEF={theme:'system',accent:'#0a84ff',preset:'auto',gb:20,ga:55,r:16,cols:2,photoTop:'',bgBlur:0,bgDim:0,thumb:'round',anim:'on',labels:'on',font:'system',saver:'off',lyEn:'system',lyBn:'system',pstyle:'apple',embg:'off'};
+const DEF={theme:'system',accent:'#0a84ff',preset:'auto',gb:20,ga:55,r:16,cols:2,photoTop:'',bgBlur:0,bgDim:0,thumb:'round',anim:'on',labels:'on',font:'system',saver:'off',lyEn:'system',lyBn:'system',pstyle:'apple',embg:'off',country:'both'};
 
 const LYEN={
   system:'-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif',
@@ -2902,29 +2904,14 @@ const YT_I={
 async function ytmList(cur){
   const have=new Set([cur.videoId]);
   const take=(arr,out,max,lang)=>{for(const v of arr||[]){if(out.length>=max)break;if(!v||!v.videoId||have.has(v.videoId))continue;if(lang&&notForAll(v))continue;have.add(v.videoId);out.push(v)}};
-  const artist=String(cur.author||'').replace(/\s*-\s*topic$/i,'').replace(/\b(vevo|official|channel|music|records?)\b/ig,' ').replace(/\s+/g,' ').trim();
-  const bn=/[\u0980-\u09ff]/.test((cur.title||'')+(cur.author||''));
-  const lang=notForAll(cur)?null:(bn?GROUPS[1]:GROUPS[0]);
-  const pick=a=>a[Math.floor(Math.random()*a.length)];
   const F=(q,pg)=>fetchSongs(q,pg,new AbortController()).catch(()=>null);
-  const sJobs=[];
-  if(artist)sJobs.push(F(artist+' songs',1),F(artist+' songs',2),F(artist,1),F(artist,2),F(artist+' new song',1));
-  if(lang)sJobs.push(F(pick(lang.qs),1),F(pick(lang.qs),2));
-  else sJobs.push(F(sName(cur)+' '+artist,1));
-  const mg=emGroups(0),mJobs=[];
-  for(let k=0;k<9;k++){const g=pick(mg);mJobs.push(F(pick(g.qs),1+Math.floor(Math.random()*3)))}
-  const [sRes,mRes]=await Promise.all([Promise.all(sJobs),Promise.all(mJobs)]);
+  const rid='@radio:'+cur.videoId;
+  const [sRes,mRes]=await Promise.all([Promise.all([F(rid,1),F(rid,2)]),Promise.all([F('@radio',1),F('@radio',2),F('@top',1),F('@top',2),F('@trend',1),F('@trend',2),F('@vid',1)])]);
   const similar=[],mix=[];
-  /* similar: mostly the artist's songs, language songs mixed in */
-  const art=sRes.slice(0,sRes.length-(lang?2:1)).flat(),oth=sRes.slice(sRes.length-(lang?2:1)).flat();
-  let a=0,b=0;
-  while(similar.length<20&&(a<art.length||b<oth.length)){
-    for(let k=0;k<2&&a<art.length&&similar.length<20;k++)take([art[a++]],similar,20,lang);
-    if(b<oth.length&&similar.length<20)take([oth[b++]],similar,20,lang);
-  }
+  take(sRes.flat(),similar,20,false);
   const pool=mRes.flat().filter(v=>v);
   for(let i=pool.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
-  take(pool,mix,80,true);
+  take(pool,mix,80,false);
   return [cur,...similar.map(v=>Object.assign({smart:true},v)),...mix];
 }
 function ytmBuild(){
@@ -3240,23 +3227,18 @@ function emRefresh(){if(ytmOn())return ymRefresh();emFresh=false;return emLoad()
 
 /* ---------- YT Music UI home: the real YouTube Music layout, filled with songs from our own search ---------- */
 const YM_KEY='sf_ym_v1';
-const YM_TILES=[['Hindi','Latest Hindi new songs 2026'],['Bangla','Latest Bangla new songs 2026'],['Romance','Hindi romantic songs'],['Replay Mix','Hindi hit songs'],['Bangla Band','Bangla band songs'],['90s Bollywood','90s Bollywood songs'],['Arijit Singh','Arijit Singh songs'],['Lofi','Hindi lofi songs'],['Party','Bollywood party songs']];
+const YM_TILES=[['Top songs','@top'],['Trending','@trend'],['Music videos','@vid'],['Replay Mix','@radio'],['Discover','@radio'],['Chill Mix','@radio'],['Energy Mix','@radio'],['Fresh Picks','@radio'],['Your Mix','@radio']];
 const YM_SEC=[
  {id:'again',t:'Listen again',k:'cards',hist:true},
- {id:'comm',t:'From the community',k:'collage',items:[['Sufi & Bollywood','sufi bollywood songs'],['Bangla Trip','bangla travel songs'],['Rainy Day Hindi','rain songs hindi'],['Old Is Gold','old hindi songs']]},
- {id:'mixes',t:'Song mixes',k:'rows',n:16,q:['Hindi hit songs','Bangla hit songs'],all:1},
- {id:'hits',kick:'The rhythm of the globe',t:'Hindi Hits 2026',k:'cards',q:['Hindi hits 2026','Bollywood hits 2026']},
- {id:'bolly',t:'Bollywood & Indian',k:'cards',arrow:1,q:['Bollywood songs 2026','Bollywood romantic hits']},
- {id:'feat',t:'Featured playlists for you',k:'pl',arrow:1,items:[['Ishq Hai Sukoon','Hindi romantic songs'],['Bangla Evergreen','Bangla evergreen songs'],['Sad Songs','Hindi sad songs']]},
- {id:'forg',t:'Forgotten favorites',k:'cards',q:['90s Hindi hit songs','2000s Bollywood hits']},
- {id:'easy',t:'Take it easy',k:'cards',q:['Hindi acoustic songs','Bangla unplugged songs']},
- {id:'alb',t:'Albums for you',k:'cards',alb:1,q:['Arijit Singh songs','Atif Aslam songs']},
- {id:'long',t:'Long listens',k:'rows',n:12,long:1,q:['Arijit Singh jukebox','Bollywood jukebox nonstop']},
- {id:'vid',t:'Music videos for you',k:'video',all:1,q:['Hindi new song official video','Bangla new song official video']},
- {id:'relax',t:'Relax',k:'cards',arrow:1,q:['Hindi chill songs','Bangla romantic songs']},
- {id:'trend',t:'Trending songs for you',k:'rows',n:16,all:1,q:['Trending Hindi songs 2026','Trending Bangla songs 2026']}
+ {id:'comm',t:'From the charts',k:'collage',items:[['Top songs','@top'],['Trending','@trend'],['Music videos','@vid'],['Discover','@radio']]},
+ {id:'mixes',t:'Song mixes',k:'rows',n:16,q:['@radio'],all:1},
+ {id:'hits',kick:'The rhythm of the globe',t:'Top songs',k:'cards',arrow:1,q:['@top']},
+ {id:'feat',t:'Featured playlists for you',k:'pl',arrow:1,items:[['Top songs','@top'],['Trending','@trend'],['Your Mix','@radio']]},
+ {id:'forg',t:'Based on your listening',k:'cards',q:['@radio']},
+ {id:'vid',t:'Music videos for you',k:'video',all:1,q:['@vid']},
+ {id:'trend',t:'Trending songs for you',k:'rows',n:16,all:1,q:['@trend']}
 ];
-const YM_MOODS=[['Energize','Hindi energetic songs'],['Relax','Hindi relaxing songs'],['Feel good','Hindi happy songs'],['Party','Bollywood party songs'],['Commute','Hindi road trip songs'],['Workout','Hindi workout songs'],['Focus','Hindi lofi focus songs'],['Sad','Hindi sad songs']];
+const YM_MOODS=[['Top songs','@top'],['Trending','@trend'],['Videos','@vid'],['Discover','@radio']];
 const ymData=(()=>{try{return LS.get(YM_KEY,{})||{}}catch(e){return{}}})();
 const ymUsed=new Set(),ymSecs={},ymRev={};let ymObs=null,ymBuilt=false;
 const ymEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -3272,7 +3254,7 @@ async function ymFetch(qs,n,o){
   if(o.fresh)shuffle(all);
   for(const v of all){
     if(!v||!v.videoId||seen.has(v.videoId)||ymUsed.has(v.videoId))continue;
-    if(o.long){if(!(v.lengthSeconds>=900))continue}else if(notForAll(v))continue;
+    if(notForAll(v))continue;
     seen.add(v.videoId);out.push(v);if(out.length>=n)break;
   }
   out.forEach(v=>ymUsed.add(v.videoId));
@@ -3392,7 +3374,7 @@ async function ymOpen(title,q,btn,seed){
   if(!wasOpen){m.style.transition='none';m.style.transform='translateX(100%)';void m.offsetWidth;m.style.transition='transform .3s cubic-bezier(.22,1,.36,1)';m.style.transform=''}
   else{m.style.transition='';m.style.transform=''}
   if(!ymLayer){ymLayer=true;pushLayer(ymClose)}
-  const key=title+'|'+q,qs=[q,q+' new',q+' hits',q+' best songs'],list=[],seen=new Set();
+  const key=title+'|'+q,qs=[q],list=[],seen=new Set();
   let page=0,busy=false,dry=0,done=false;
   const refresh=()=>{
     hero.replaceChildren(...ymCo(list).children);
@@ -3919,28 +3901,10 @@ async function smartMore(){
   try{
     const have=new Set(q0.map(v=>v.videoId));
     try{getHist().slice(0,60).forEach(v=>have.add(v.videoId))}catch(e){}
-    let artist=String(cur.author||'').replace(/\s*-\s*topic$/i,'').replace(/\b(vevo|official|channel|music|records?)\b/ig,' ').replace(/\s+/g,' ').trim();
-    const lang=notForAll(cur)?null:(/[\u0980-\u09ff]/.test((cur.title||'')+(cur.author||''))?GROUPS[1]:GROUPS[0]);
-    const pick=a=>a[Math.floor(Math.random()*a.length)];
-    const jobs=[];
-    if(artist)jobs.push(fetchSongs(artist+' songs',1,new AbortController()),fetchSongs(artist,2,new AbortController()));
-    if(lang)jobs.push(fetchSongs(pick(lang.qs),1+Math.floor(Math.random()*3),new AbortController()));
-    else jobs.push(fetchSongs(sName(cur)+' '+artist,1,new AbortController()));
-    const res=(await Promise.all(jobs)).map(r=>r||[]);
+    const res=(await Promise.all([fetchSongs('@radio:'+cur.videoId,1,new AbortController()),fetchSongs('@radio:'+cur.videoId,2,new AbortController())])).map(r=>r||[]);
     if(queue!==q0||idx!==i0)return false;
     const out=[],seen=new Set();
-    const take=v=>{
-      if(!v||!v.videoId||have.has(v.videoId)||seen.has(v.videoId))return;
-      if(lang&&notForAll(v))return;
-      seen.add(v.videoId);out.push(Object.assign({smart:true},v));
-    };
-    const same=res.slice(0,jobs.length-1).flat(),other=res[res.length-1];
-    /* mostly the same artist, with other songs of the language mixed in */
-    let a=0,b=0;
-    while(out.length<10&&(a<same.length||b<other.length)){
-      for(let k=0;k<2&&a<same.length&&out.length<10;k++)take(same[a++]);
-      if(b<other.length&&out.length<10)take(other[b++]);
-    }
+    res.flat().forEach(v=>{if(!v||!v.videoId||have.has(v.videoId)||seen.has(v.videoId)||out.length>=10)return;seen.add(v.videoId);out.push(Object.assign({smart:true},v))});
     if(!out.length)return false;
     q0.push(...out);
     return true;
@@ -4464,9 +4428,24 @@ function isMovieClip(v){
   if(/\b(trailers?|teasers?|full (movie|film|natok|episode)|web ?series|short film|motion poster|first look)\b|ট্রেলার|টিজার/i.test(t))return true;
   return MOVIE_RE.test(t)&&!/\bsong\b|\blyrical\b|\baudio\b|\bofficial video\b/i.test(t)&&!MOVIE_OK.test(t);
 }
+/* songs come from the country charts / YouTube Music radio, never from keyword searches: '@top' '@trend' '@vid' '@radio' '@radio:VIDEOID' */
+const CH_API='/api/charts';
+function chartUrl(q,page){
+  const c=(S.country==='IN'||S.country==='BD')?S.country:'IN,BD';
+  let src=q.slice(1),id='';
+  if(src==='radio'||src.startsWith('radio:')){
+    id=src.slice(6);src='radio';
+    if(!id){
+      let h=[];try{h=getHist().filter(v=>v&&v.videoId&&!v.local).slice(0,12)}catch(e){}
+      if(h.length)id=h[Math.floor(Math.random()*h.length)].videoId;
+      else{src='top';page=page+1}
+    }
+  }
+  return `${CH_API}?src=${src}&country=${c}&page=${page}${id?'&id='+id:''}`;
+}
 async function fetchSongs(q,page,ctl,raw){
   try{
-    const r=await fetch(`${SEARCH_API}?q=${encodeURIComponent(q)}&page=${page}`,{
+    const r=await fetch(q.charAt(0)==='@'?chartUrl(q,page):`${SEARCH_API}?q=${encodeURIComponent(q)}&page=${page}`,{
       signal:ctl.signal,headers:{Accept:'application/json'},cache:'no-store'
     });
     if(!r.ok)throw new Error(`Search server ${r.status}`);
@@ -4492,37 +4471,15 @@ const shuffle=a=>{
 /* ---------- MUSIC GROUPS: [weight, queries] ----------
    All includes every category. South Indian is kept as one combined group. */
 const GROUPS=[
-  [6,['Latest Hindi new songs 2026','Hindi new songs 2026','Bollywood latest songs 2026','Latest Bollywood songs','Hindi romantic new songs']],
-  [6,['Latest Bangla new songs 2026','Bangla new songs 2026','Bengali latest songs','Kolkata Bangla new songs','Bangladesh latest Bangla songs','Bangla movie new songs']],
-  [2.5,['Latest Punjabi new songs 2026','Punjabi new songs 2026','Latest Punjabi hits','Punjabi romantic new songs']],
-  [2.5,['Latest South Indian new songs 2026','South Indian new songs Tamil Telugu Malayalam Kannada','Tamil Telugu Malayalam Kannada latest movie songs','South Indian movie new songs','Latest Tamil Telugu Malayalam songs']],
-  [1.5,['Latest Pakistani new songs 2026','Pakistani new songs','Coke Studio Pakistan latest songs','Pakistani drama OST new songs']],
-  [3,['Trending new songs 2026','Latest trending songs','Top trending music videos 2026','Viral new songs 2026']],
-  [1,['Latest new songs 2026','New songs this week 2026']],
-  [1.5,['T-Series latest new songs 2026','T-Series new Hindi songs','T-Series latest songs']],
-  [1,['Sony Music India latest new songs 2026','Sony Music India new songs','Sony Music latest songs']],
-  [1,['YRF latest new songs 2026','YRF new songs','Yash Raj Films latest songs']],
-  [1,['Zee Music latest new songs 2026','Zee Music Company new songs','Zee Music latest songs']],
-  [1,['Saregama latest new songs 2026','Saregama new songs','Saregama latest songs']],
-  [1,['Tips Official latest new songs 2026','Tips new songs','Tips Official latest songs']],
-  [1,['Eros Now latest new songs 2026','Eros Now new songs','Eros Now Music latest songs']],
-  [1,['Speed Records latest new songs 2026','Speed Records new Punjabi songs','Speed Records latest songs']],
-  [1,['Nepali new song']],
-  [1,['Nepali viral song']],
-  [1,['Nepali romantic song']]
+  [6,['@top']],
+  [4,['@trend']],
+  [3,['@vid']],
+  [4,['@radio']]
 ].map(([weight,qs,f])=>({qs,buf:[],pg:{},weight,f}));
 
-const FORYOU=6;
+const FORYOU=3;
 
-function buildForYou(){
-  const c={};
-  [...getLiked(),...getHist()].forEach(v=>{if(v.author&&!v.local)c[v.author]=(c[v.author]||0)+1});
-  const a=Object.keys(c).sort((x,y)=>c[y]-c[x]).slice(0,6);
-  const g=GROUPS[FORYOU];
-  g.qs=a.length?a.map(x=>x+' latest songs'):['Latest new songs 2026','Trending songs 2026'];
-  g.buf=[];
-  g.pg={};
-}
+function buildForYou(){const g=GROUPS[FORYOU];g.qs=['@radio'];g.buf=[];g.pg={}}
 
 async function fillGroup(g,ctl){
   if(g.busy)return true;
@@ -4574,16 +4531,11 @@ async function fillGroupRaw(g,ctl){
   return true;
 }
 
-const CHIPS=[
-  ['All',null],['T-Series',[7]],['Bangla',[1]],['Trending',[5]],['Hindi',[0]],
-  ['Sony Music',[8]],['YRF',[9]],['Zee Music',[10]],['Saregama',[11]],
-  ['Tips',[12]],['Eros Now',[13]],['Speed Records',[14]],
-  ['Punjabi',[2]],['Pakistani',[4]],['South India',[3]],['For You',[FORYOU]],['Nepali',[15,16,17]]
-];
+const CHIPS=[['All',null],['Top songs',[0]],['Trending',[1]],['Videos',[2]],['For You',[FORYOU]]];
 let chip=0;document.documentElement.dataset.chip='all';
-const TREND_G=5; /* Trending group: only shown in the Trending chip, never in All */
-const NEPALI_G=[15,16,17];
-const ALL_SKIP=[2,3,4,14]; /* Punjabi, South Indian, Pakistani, Speed Records: own chips only, never in All */
+const TREND_G=1; /* Trending group: only shown in the Trending chip, never in All */
+const NEPALI_G=[];
+const ALL_SKIP=[]; /* Punjabi, South Indian, Pakistani, Speed Records: own chips only, never in All */
 const activeGroups=()=>CHIPS[chip][1]?CHIPS[chip][1].map(i=>GROUPS[i]):GROUPS.filter((g,i)=>i!==TREND_G&&i!==FORYOU&&!NEPALI_G.includes(i)&&!ALL_SKIP.includes(i));
 
 /* "All" must stay Hindi / Bangla / Punjabi / South / Pakistani / label songs only:
@@ -4591,6 +4543,7 @@ const activeGroups=()=>CHIPS[chip][1]?CHIPS[chip][1].map(i=>GROUPS[i]):GROUPS.fi
 const EN_WORDS=new Set('the a an of in on to for with my your you me we us is are was be been it its and or this that these those not no can cant dont just like when what why how who from by at as so but if up down out all one only never always baby girl boy night day time world life heart feel feeling remember going gonna wanna lets let better best good bad new old again'.split(' '));
 const EN_LABEL=/\b(vevo|atlantic records|republic records|warner (records|music)|universal music group|capitol records|columbia records|interscope|island records|rca records|def jam|cash money|ovo sound|taylor swift|ed sheeran|justin bieber|the weeknd|billie eilish|dua lipa|ariana grande|selena gomez|bruno mars|post malone|drake|rihanna|coldplay|imagine dragons|maroon 5|sia|shawn mendes|harry styles|olivia rodrigo|sabrina carpenter|charlie puth|eminem)\b/i;
 function notForAll(v){
+  if(v&&v.chart)return false;
   const t=String((v&&v.title)||''),a=String((v&&v.author)||''),all=t+' '+a;
   if(/nepali|nepal\b|नेपाली|नेपाल/i.test(all))return true;
   /* All = Hindi + Bangla only: drop Punjabi / South Indian / Pakistani / other regional songs */

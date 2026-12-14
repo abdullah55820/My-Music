@@ -1,0 +1,180 @@
+from http.server import BaseHTTPRequestHandler
+from urllib.parse import urlparse, parse_qs
+import json
+import logging
+import re
+import time
+
+try:
+    from ytmusicapi import YTMusic
+except Exception:
+    YTMusic = None
+
+LOG = logging.getLogger("soundflow-charts")
+PAGE = 30
+ALLOWED = ("IN", "BD")
+_YT = None
+_CACHE = {}
+TTL = 1800
+
+
+def hi_art(url):
+    if not isinstance(url, str) or not re.search(r"googleusercontent\.com|ggpht\.com", url):
+        return url
+    if re.search(r"=w\d+-h\d+", url):
+        return re.sub(r"=w\d+-h\d+[^\s?]*$", "=w1200-h1200-l90-rj", url)
+    if re.search(r"=s\d+", url):
+        return re.sub(r"=s\d+[^\s?]*$", "=s1200", url)
+    return url
+
+
+def yt():
+    global _YT
+    if _YT is None:
+        _YT = YTMusic()
+    return _YT
+
+
+def norm(item):
+    if not isinstance(item, dict):
+        return None
+    vid = str(item.get("videoId") or "").strip()
+    if len(vid) != 11:
+        return None
+    artists = item.get("artists") or []
+    names = [a.get("name") for a in artists if isinstance(a, dict) and a.get("name")]
+    author = ", ".join(names) or str(item.get("author") or "YouTube")
+    urls = [t.get("url") for t in (item.get("thumbnails") or []) if isinstance(t, dict) and t.get("url")]
+    out = {
+        "type": "video",
+        "videoId": vid,
+        "title": str(item.get("title") or "Untitled").strip(),
+        "author": author,
+        "lengthSeconds": int(item.get("duration_seconds") or 0),
+        "chart": True,
+    }
+    if urls:
+        out["videoThumbnails"] = [
+            {"quality": "high", "url": hi_art(urls[0])},
+            {"quality": "maxres", "url": hi_art(urls[-1])},
+        ]
+        out["artworkSource"] = "youtube-music"
+    return out
+
+
+def items_of(block):
+    if isinstance(block, dict):
+        return block.get("items") or []
+    if isinstance(block, list):
+        return block
+    return []
+
+
+def charts_for(country, src):
+    """Chart items for one country. Falls back to the global chart when the country has none."""
+    key = (country, src)
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < TTL:
+        return hit[1], hit[2]
+    fallback = False
+    data = {}
+    try:
+        data = yt().get_charts(country=country) or {}
+    except Exception:
+        LOG.warning("get_charts failed for %s", country, exc_info=True)
+    names = {"top": ("songs",), "trend": ("trending", "songs"), "vid": ("videos",)}[src]
+    out = []
+    for n in names:
+        out = [x for x in (norm(i) for i in items_of(data.get(n))) if x]
+        if out:
+            break
+    if not out and country != "ZZ":
+        try:
+            data = yt().get_charts(country="ZZ") or {}
+            for n in names:
+                out = [x for x in (norm(i) for i in items_of(data.get(n))) if x]
+                if out:
+                    break
+            fallback = True
+        except Exception:
+            LOG.warning("global chart failed", exc_info=True)
+    _CACHE[key] = (time.time(), out, fallback)
+    return out, fallback
+
+
+def radio_for(video_id):
+    key = ("radio", video_id)
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < TTL:
+        return hit[1]
+    out = []
+    try:
+        res = yt().get_watch_playlist(videoId=video_id, radio=True, limit=60) or {}
+        out = [x for x in (norm(t) for t in res.get("tracks") or []) if x and x["videoId"] != video_id]
+    except Exception:
+        LOG.warning("radio failed", exc_info=True)
+    _CACHE[key] = (time.time(), out)
+    return out
+
+
+def merged(countries, src):
+    lists, fb = [], False
+    for c in countries:
+        items, f = charts_for(c, src)
+        lists.append(items)
+        fb = fb or f
+    out, seen = [], set()
+    for i in range(max((len(l) for l in lists), default=0)):
+        for l in lists:
+            if i < len(l) and l[i]["videoId"] not in seen:
+                seen.add(l[i]["videoId"])
+                out.append(l[i])
+    return out, fb
+
+
+class handler(BaseHTTPRequestHandler):
+    def _send(self, status, payload):
+        body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store, max-age=0")
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def do_OPTIONS(self):
+        self._send(204, {})
+
+    def do_GET(self):
+        p = parse_qs(urlparse(self.path).query)
+        src = (p.get("src") or ["top"])[0]
+        try:
+            page = max(1, int((p.get("page") or ["1"])[0]))
+        except ValueError:
+            page = 1
+        if YTMusic is None:
+            return self._send(503, {"error": "ytmusicapi missing"})
+        try:
+            if src == "radio":
+                vid = (p.get("id") or [""])[0]
+                items = radio_for(vid) if re.fullmatch(r"[\w-]{11}", vid) else []
+            elif src in ("top", "trend", "vid"):
+                cs = [c for c in (p.get("country") or ["IN,BD"])[0].upper().split(",") if c in ALLOWED] or list(ALLOWED)
+                items, _ = merged(cs, src)
+            else:
+                return self._send(400, {"error": "bad src"})
+        except Exception:
+            LOG.warning("charts failed", exc_info=True)
+            return self._send(502, {"error": "charts failed"})
+        if not items:
+            return self._send(200, [])
+        n = len(items)
+        start = ((page - 1) * PAGE) % n
+        if (page - 1) * PAGE >= n and src == "radio":
+            return self._send(200, [])
+        chunk = (items + items)[start:start + PAGE]
+        self._send(200, chunk)
+
+    def log_message(self, fmt, *args):
+        pass
