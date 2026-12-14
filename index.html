@@ -4444,6 +4444,7 @@ function chartUrl(q,page){
   let src=q.slice(1),id='';
   /* Bangla mode: mixes, moods and radios without a seed song also come from the Bangla pool */
   if(bd&&(src.startsWith('mood:')||src.startsWith('mix:')||src==='radio'))return `${CH_API}?src=bn&name=${encodeURIComponent(src.replace(/^(mood|mix):/,''))}&page=${page}`;
+  if(src.startsWith('artist:'))return `${CH_API}?src=artist&name=${encodeURIComponent(src.slice(7))}&page=${page}`;
   if(src.startsWith('mix:'))src='radio';
   if(src.startsWith('mood:'))return `${CH_API}?src=mood&name=${encodeURIComponent(src.slice(5))}&page=${page}`;
   if(src==='radio'||src.startsWith('radio:')){
@@ -4777,11 +4778,10 @@ const ARSEEN=LS.get('sf_arseen',{});
 function arTasks(a){
   /* Artist profiles show songs only; never broaden searches to concerts/interviews. */
   const blocked=/\b(live|concert|interview|podcast|reaction|review|behind the scenes|press meet)\b/i;
-  const qs=(a.q||[]).filter(q=>!blocked.test(q));
-  const sh=x=>x.map(v=>[Math.random(),v]).sort((p,q)=>p[0]-q[0]).map(p=>p[1]);
+  /* the songs come from the artist's own YouTube Music page: no keyword searches */
   const T=[];
-  qs.forEach(q=>[1,2].forEach(pg=>T.push([q,pg])));
-  return sh(T);
+  [1,2,3,4].forEach(pg=>T.push(['@artist:'+(a.w||a.n),pg]));
+  return T;
 }
 /* An artist's loaded songs are kept in memory while the app stays open, so going back and
    re-entering the same artist shows the same list at the same scroll position (no reload).

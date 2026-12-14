@@ -295,6 +295,41 @@ def debug_info():
     return info
 
 
+def artist_songs(name):
+    """An artist's songs from the artist's own YouTube Music page."""
+    key = ("artist", name.lower())
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < TTL * 4:
+        return hit[1]
+    out, seen = [], set()
+    try:
+        y = YTMusic(location="IN")
+        found = y.search(name, filter="artists", limit=1) or []
+        if found:
+            art = y.get_artist(found[0]["browseId"]) or {}
+            songs = art.get("songs") or {}
+            tracks = []
+            if songs.get("browseId"):
+                try:
+                    tracks = y.get_playlist(songs["browseId"], limit=120).get("tracks") or []
+                except Exception:
+                    tracks = []
+            if not tracks:
+                tracks = songs.get("results") or []
+            for t in tracks:
+                if isinstance(t, dict) and not t.get("artists"):
+                    t = dict(t, artists=[{"name": art.get("name") or name}])
+                n = norm(t)
+                if n and n["videoId"] not in seen:
+                    seen.add(n["videoId"])
+                    out.append(n)
+    except Exception:
+        LOG.warning("artist failed", exc_info=True)
+    if out:
+        _CACHE[key] = (time.time(), out)
+    return out
+
+
 def bangla_pool(src, seed=None):
     """Bangladesh mode: only Bangla songs. YouTube Music's own Bengali playlists, else the BD chart filtered by Bengali script."""
     import random
@@ -369,6 +404,12 @@ class handler(BaseHTTPRequestHandler):
             if src == "radio":
                 vid = (p.get("id") or [""])[0]
                 items = radio_for(vid) if re.fullmatch(r"[\w-]{11}", vid) else []
+            elif src == "artist":
+                items = artist_songs((p.get("name") or [""])[0][:80])
+                start = (page - 1) * PAGE
+                chunk = [dict(x) for x in items[start:start + PAGE]]
+                enrich(chunk)
+                return self._send(200, chunk)
             elif src == "bn":
                 import zlib
                 nm = (p.get("name") or ["x"])[0][:30]
