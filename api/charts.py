@@ -298,7 +298,7 @@ def debug_info():
 def bangla_pool(src):
     """Bangladesh mode: only Bangla songs. YouTube Music's own Bengali playlists, else the BD chart filtered by Bengali script."""
     import random
-    items = bangla_playlists()
+    items = [x for x in bangla_playlists() if 0 < x.get("lengthSeconds", 0) <= 600]
     if not items:
         base, _ = charts_for("BD", "top" if src != "vid" else "vid")
         bn = [x for x in base if re.search(r"[\u0980-\u09ff]", x["title"] + x["author"])]
