@@ -232,25 +232,39 @@ def mood_for(name):
     return out
 
 
+BN_TITLE = re.compile(r"bangla|bengali|bangladesh|\u09ac\u09be\u0982\u09b2\u09be", re.I)
+
+
 def bangla_playlists():
-    """Fallback: YouTube Music's own Bangla playlists (found through its playlist search), tracks only."""
-    key = ("banglapl", 0)
+    """Bangladesh mode: tracks of YouTube Music playlists whose own title says Bangla / Bengali / Bangladesh."""
+    key = ("banglapl", 1)
     hit = _CACHE.get(key)
     if hit and time.time() - hit[0] < TTL * 4:
         return hit[1]
     out, seen = [], set()
     try:
+        from concurrent.futures import ThreadPoolExecutor
         y = YTMusic(location="BD")
-        for q in ("Bangla songs", "Bengali hits", "Bangladeshi songs"):
-            for pl in (y.search(q, filter="featured_playlists", limit=3) or [])[:3]:
-                pid = pl.get("browseId") or pl.get("playlistId")
-                if not pid:
-                    continue
-                pid = pid[2:] if pid.startswith("VL") else pid
-                try:
-                    tracks = y.get_playlist(pid, limit=40).get("tracks") or []
-                except Exception:
-                    continue
+        found = {}
+        for q, f in (("Trending Bangladesh", "featured_playlists"), ("Bangla songs", "playlists"),
+                     ("Bangladeshi songs", "playlists"), ("Bengali songs", "playlists")):
+            try:
+                for pl in y.search(q, filter=f, limit=12) or []:
+                    pid = pl.get("browseId") or pl.get("playlistId")
+                    if pid and BN_TITLE.search(str(pl.get("title") or "")):
+                        found.setdefault(pid[2:] if pid.startswith("VL") else pid, pl.get("title"))
+            except Exception:
+                LOG.warning("playlist search failed", exc_info=True)
+        ids = list(found)[:12]
+
+        def grab(pid):
+            try:
+                return y.get_playlist(pid, limit=40).get("tracks") or []
+            except Exception:
+                return []
+
+        with ThreadPoolExecutor(max_workers=6) as ex:
+            for tracks in ex.map(grab, ids):
                 for t in tracks:
                     n = norm(t)
                     if n and n["videoId"] not in seen:
@@ -284,9 +298,7 @@ def debug_info():
 def bangla_pool(src):
     """Bangladesh mode: only Bangla songs. YouTube Music's own Bengali playlists, else the BD chart filtered by Bengali script."""
     import random
-    items = list(mood_for("bengali"))
-    if not items:
-        items = bangla_playlists()
+    items = bangla_playlists()
     if not items:
         base, _ = charts_for("BD", "top" if src != "vid" else "vid")
         bn = [x for x in base if re.search(r"[\u0980-\u09ff]", x["title"] + x["author"])]
