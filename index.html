@@ -1342,6 +1342,8 @@ function syncTop(){
 /* ---------- PURE SONG NAME: only the song name is shown, everything else in the title is cut ---------- */
 const SN_C=new Map();
 const SN_W='official|full|lyrical|lyrics?|lyric|audio|video|videos|music|mv|song|songs|hd|hq|4k|8k|1080p|new|latest|visuali[sz]er|teaser|jukebox|out now|with lyrics|ost|version|original';
+/* the same song uploaded by several channels counts as one */
+const songKey=v=>String(sName(v)||(v&&v.title)||'').toLowerCase().replace(/[\(\[].*?[\)\]]/g,' ').replace(/\b(feat|ft)\..*$/,'').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 function sName(v){
   const raw=String((v&&v.title)||'').trim();
   if(!raw)return '';
@@ -2907,8 +2909,8 @@ const YT_I={
 };
 /* 100 songs for the queue sheet: the current song, 20 similar songs (same artist + language), then a mix */
 async function ytmList(cur){
-  const have=new Set([cur.videoId]);
-  const take=(arr,out,max,lang)=>{for(const v of arr||[]){if(out.length>=max)break;if(!v||!v.videoId||have.has(v.videoId))continue;if(lang&&notForAll(v))continue;have.add(v.videoId);out.push(v)}};
+  const have=new Set([cur.videoId,songKey(cur)]);
+  const take=(arr,out,max,lang)=>{for(const v of arr||[]){if(out.length>=max)break;if(!v||!v.videoId||have.has(v.videoId))continue;const k=songKey(v);if(k&&have.has(k))continue;if(lang&&notForAll(v))continue;have.add(v.videoId);if(k)have.add(k);out.push(v)}};
   const F=(q,pg)=>fetchSongs(q,pg,new AbortController()).catch(()=>null);
   const rid='@radio:'+cur.videoId;
   const [sRes,mRes]=await Promise.all([Promise.all([F(rid,1),F(rid,2)]),Promise.all([F('@radio',1),F('@radio',2),F('@top',1),F('@top',2),F('@trend',1),F('@trend',2),F('@vid',1)])]);
@@ -3396,7 +3398,7 @@ async function ymOpen(title,q,btn,seed){
     box.append(b);
     if(queue._src===list&&!queue.some(x=>x.videoId===v.videoId))queue.push(v);
   };
-  const add=v=>{if(!v||!v.videoId||seen.has(v.videoId))return false;seen.add(v.videoId);addRow(v);return true};
+  const add=v=>{if(!v||!v.videoId||seen.has(v.videoId))return false;const k=songKey(v);if(k&&seen.has(k))return false;seen.add(v.videoId);if(k)seen.add(k);addRow(v);return true};
   (seed||[]).forEach(add);
   const c=ymLists[key];
   if(c){c.songs.forEach(add);page=c.pg||0}
@@ -3906,11 +3908,12 @@ async function smartMore(){
   smartBusy=true;
   try{
     const have=new Set(q0.map(v=>v.videoId));
+    q0.forEach(v=>{const k=songKey(v);if(k)have.add(k)});
     try{getHist().slice(0,60).forEach(v=>have.add(v.videoId))}catch(e){}
     const res=(await Promise.all([fetchSongs('@radio:'+cur.videoId,1,new AbortController()),fetchSongs('@radio:'+cur.videoId,2,new AbortController())])).map(r=>r||[]);
     if(queue!==q0||idx!==i0)return false;
     const out=[],seen=new Set();
-    res.flat().forEach(v=>{if(!v||!v.videoId||have.has(v.videoId)||seen.has(v.videoId)||out.length>=10)return;seen.add(v.videoId);out.push(Object.assign({smart:true},v))});
+    res.flat().forEach(v=>{const k=songKey(v);if(!v||!v.videoId||have.has(v.videoId)||seen.has(v.videoId)||(k&&(have.has(k)||seen.has(k)))||out.length>=10)return;seen.add(v.videoId);if(k)seen.add(k);out.push(Object.assign({smart:true},v))});
     if(!out.length)return false;
     q0.push(...out);
     return true;
