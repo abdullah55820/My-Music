@@ -117,6 +117,65 @@ def radio_for(video_id):
     return out
 
 
+MOOD_ALIAS = {
+    "energize": ("energ", "boost"),
+    "relax": ("relax", "chill"),
+    "workout": ("workout", "gym"),
+    "commute": ("commute", "road"),
+    "focus": ("focus",),
+    "feel good": ("feel good", "happy"),
+    "party": ("party",),
+    "romance": ("romance", "love"),
+    "sad": ("sad",),
+    "sleep": ("sleep",),
+}
+_MOOD = None
+
+
+def mood_for(name):
+    """Tracks of YouTube Music's own mood playlists (Energize, Relax, Workout...)."""
+    global _MOOD
+    key = ("mood", name)
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < TTL * 4:
+        return hit[1]
+    out = []
+    try:
+        if _MOOD is None:
+            _MOOD = YTMusic(location="IN")
+        words = MOOD_ALIAS.get(name.lower(), (name.lower(),))
+        params = None
+        for cats in (_MOOD.get_mood_categories() or {}).values():
+            for c in cats:
+                t = str(c.get("title") or "").lower()
+                if any(w in t for w in words):
+                    params = c.get("params")
+                    break
+            if params:
+                break
+        if params:
+            lists = _MOOD.get_mood_playlists(params) or []
+            seen = set()
+            for pl in lists[:4]:
+                pid = pl.get("playlistId")
+                if not pid:
+                    continue
+                try:
+                    tracks = _MOOD.get_playlist(pid, limit=40).get("tracks") or []
+                except Exception:
+                    continue
+                for t in tracks:
+                    n = norm(t)
+                    if n and n["videoId"] not in seen:
+                        seen.add(n["videoId"])
+                        out.append(n)
+    except Exception:
+        LOG.warning("mood failed", exc_info=True)
+    if out:
+        _CACHE[key] = (time.time(), out)
+    return out
+
+
 def merged(countries, src):
     lists, fb = [], False
     for c in countries:
@@ -159,6 +218,8 @@ class handler(BaseHTTPRequestHandler):
             if src == "radio":
                 vid = (p.get("id") or [""])[0]
                 items = radio_for(vid) if re.fullmatch(r"[\w-]{11}", vid) else []
+            elif src == "mood":
+                items = mood_for((p.get("name") or [""])[0][:30])
             elif src in ("top", "trend", "vid"):
                 cs = [c for c in (p.get("country") or ["IN,BD"])[0].upper().split(",") if c in ALLOWED] or list(ALLOWED)
                 items, _ = merged(cs, src)

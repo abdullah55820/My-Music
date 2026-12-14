@@ -809,10 +809,10 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .emtop svg{width:26px;height:26px}
 :root[data-pstyle=ytm] .emtl{display:none}
 :root[data-pstyle=ytm] .grab{display:none}
-:root[data-pstyle=ytm] .ytmpill{display:flex;padding:3px;border-radius:99px;background:rgba(255,255,255,.12)}
-:root[data-pstyle=ytm] .ytmpill button{width:52px;height:38px;display:grid;place-items:center;border-radius:99px;color:rgba(255,255,255,.7);background:none;padding:0}
-:root[data-pstyle=ytm] .ytmpill button svg{width:22px;height:22px}
-:root[data-pstyle=ytm] .ytmpill button.on{background:#2a2a2a;color:#fff}
+:root[data-pstyle=ytm] .ytmpill{display:flex;padding:2px;border-radius:99px;background:rgba(255,255,255,.14);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+:root[data-pstyle=ytm] .ytmpill button{width:40px;height:28px;display:grid;place-items:center;border-radius:99px;color:rgba(255,255,255,.7);background:none;padding:0}
+:root[data-pstyle=ytm] .ytmpill button svg{width:17px;height:17px}
+:root[data-pstyle=ytm] .ytmpill button.on{background:rgba(255,255,255,.28);color:#fff}
 :root[data-pstyle=ytm] .emmenu.open{display:block;position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:9;min-width:190px;padding:6px;border-radius:12px;background:#212121;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 :root[data-pstyle=ytm] .emmenu button{display:block;width:100%;height:44px;padding:0 14px;text-align:left;font-size:15px;font-weight:500;color:#fff;border-radius:8px}
 :root[data-pstyle=ytm] .emmenu [data-t=shBtn],:root[data-pstyle=ytm] .emmenu [data-t=rpBtn]{display:none}
@@ -3238,7 +3238,7 @@ const YM_SEC=[
  {id:'vid',t:'Music videos for you',k:'video',all:1,q:['@vid']},
  {id:'trend',t:'Trending songs for you',k:'rows',n:16,all:1,q:['@trend']}
 ];
-const YM_MOODS=[['Top songs','@top'],['Trending','@trend'],['Videos','@vid'],['Discover','@radio']];
+const YM_MOODS=[['Energize','@mood:Energize'],['Relax','@mood:Relax'],['Workout','@mood:Workout'],['Commute','@mood:Commute'],['Focus','@mood:Focus'],['Feel good','@mood:Feel good'],['Party','@mood:Party'],['Romance','@mood:Romance'],['Sad','@mood:Sad'],['Sleep','@mood:Sleep']];
 const ymData=(()=>{try{return LS.get(YM_KEY,{})||{}}catch(e){return{}}})();
 const ymUsed=new Set(),ymSecs={},ymRev={};let ymObs=null,ymBuilt=false;
 const ymEl=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
@@ -4433,6 +4433,7 @@ const CH_API='/api/charts';
 function chartUrl(q,page){
   const c=(S.country==='IN'||S.country==='BD')?S.country:'IN,BD';
   let src=q.slice(1),id='';
+  if(src.startsWith('mood:'))return `${CH_API}?src=mood&name=${encodeURIComponent(src.slice(5))}&page=${page}`;
   if(src==='radio'||src.startsWith('radio:')){
     id=src.slice(6);src='radio';
     if(!id){
@@ -4452,7 +4453,7 @@ async function fetchSongs(q,page,ctl,raw){
     const data=await r.json();
     if(!Array.isArray(data))throw new Error('Invalid search response');
     const askedClip=MOVIE_RE.test(q);
-    return data.filter(v=>v&&v.type==='video'&&v.videoId&&(!v.published||v.published>=MIN_TS)&&(askedClip||raw||!isMovieClip(v)));
+    return data.filter(v=>v&&v.type==='video'&&v.videoId&&(!v.published||v.published>=MIN_TS)&&(askedClip||raw||!isMovieClip(v))&&!/\b(new|latest)\s+(hindi|bangla|bengali)?\s*songs?\s*20\d\d/i.test(v.title||''));
   }catch(e){
     if(e.name==='AbortError')return null;
     console.warn('SoundFlow search:',e);
