@@ -338,6 +338,20 @@ class handler(BaseHTTPRequestHandler):
         if YTMusic is None:
             return self._send(503, {"error": "ytmusicapi missing"})
         try:
+            if src == "debug2":
+                y = YTMusic(location="BD")
+                ch = y.get_charts(country="BD") or {}
+                info = {"videos": [(v.get("title"), [x.get("name") for x in v.get("artists") or []]) for v in items_of(ch.get("videos"))[:25]],
+                        "artists": [(v.get("title"), v.get("browseId")) for v in items_of(ch.get("artists"))[:25]]}
+                pls = {}
+                for q in ("Bangla songs", "Bangladeshi songs", "Bengali songs"):
+                    for f in ("playlists", "featured_playlists"):
+                        try:
+                            pls[q + "|" + f] = [(p.get("title"), p.get("author"), p.get("browseId")) for p in (y.search(q, filter=f, limit=8) or [])]
+                        except Exception as e:
+                            pls[q + "|" + f] = str(e)[:100]
+                info["playlists"] = pls
+                return self._send(200, info)
             if src == "debug":
                 return self._send(200, debug_info())
             if src == "radio":
