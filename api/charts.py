@@ -125,34 +125,50 @@ def items_of(block):
     return []
 
 
+def playlist_tracks(pid, limit=100):
+    pid = pid[2:] if pid.startswith("VL") else pid
+    try:
+        res = yt().get_playlist(pid, limit=limit) or {}
+        return [x for x in (norm(t) for t in res.get("tracks") or []) if x]
+    except Exception:
+        LOG.warning("chart playlist failed %s", pid, exc_info=True)
+        return []
+
+
 def charts_for(country, src):
-    """Chart items for one country. Falls back to the global chart when the country has none."""
+    """Chart songs for one country. YouTube Music's chart is a set of playlists (Top music videos ...)."""
     key = (country, src)
     hit = _CACHE.get(key)
     if hit and time.time() - hit[0] < TTL:
         return hit[1], hit[2]
-    fallback = False
     data = {}
     try:
         data = yt().get_charts(country=country) or {}
     except Exception:
         LOG.warning("get_charts failed for %s", country, exc_info=True)
-    names = {"top": ("songs",), "trend": ("trending", "songs"), "vid": ("videos",)}[src]
+    lists = []
+    for it in items_of(data.get("videos")):
+        pid = it.get("playlistId") or it.get("browseId")
+        if pid:
+            lists.append((str(it.get("title") or ""), pid))
     out = []
-    for n in names:
-        out = [x for x in (norm(i) for i in items_of(data.get(n))) if x]
-        if out:
-            break
-    if not out and country != "ZZ":
-        try:
-            data = yt().get_charts(country="ZZ") or {}
-            for n in names:
-                out = [x for x in (norm(i) for i in items_of(data.get(n))) if x]
-                if out:
-                    break
-            fallback = True
-        except Exception:
-            LOG.warning("global chart failed", exc_info=True)
+    songs = [x for x in (norm(i) for i in items_of(data.get("songs"))) if x]
+    if src == "top" and songs:
+        out = songs
+    elif lists:
+        if src == "vid":
+            pick = lists
+        elif src == "trend":
+            pick = lists[1:2] or lists[:1]
+        else:
+            pick = lists[:1]
+        seen = set()
+        for _, pid in pick:
+            for t in playlist_tracks(pid):
+                if t["videoId"] not in seen:
+                    seen.add(t["videoId"])
+                    out.append(t)
+    fallback = bool(lists) and all("global" in t.lower() for t, _ in lists)
     _CACHE[key] = (time.time(), out, fallback)
     return out, fallback
 
@@ -350,8 +366,13 @@ def merged(countries, src):
     lists, fb = [], False
     for c in countries:
         items, f = charts_for(c, src)
+        if f and len(countries) > 1:
+            continue  # that country has no chart of its own (it returned the global one)
         lists.append(items)
         fb = fb or f
+    if not lists:
+        items, f = charts_for("ZZ", src)
+        lists, fb = [items], True
     out, seen = [], set()
     for i in range(max((len(l) for l in lists), default=0)):
         for l in lists:
