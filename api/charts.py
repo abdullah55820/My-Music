@@ -382,12 +382,12 @@ def mood_regional(name):
 
             def grab(pl):
                 try:
-                    return y.get_playlist(pl["playlistId"], limit=40).get("tracks") or []
+                    return y.get_playlist(pl["playlistId"], limit=50).get("tracks") or []
                 except Exception:
                     return []
 
-            with ThreadPoolExecutor(5) as ex:
-                for tracks in ex.map(grab, lists[:5]):
+            with ThreadPoolExecutor(8) as ex:
+                for tracks in ex.map(grab, lists[:10]):
                     for t in tracks:
                         n = norm(t)
                         if n and n["videoId"] not in seen:
@@ -488,7 +488,11 @@ class handler(BaseHTTPRequestHandler):
             elif src == "bn":
                 import zlib
                 nm = (p.get("name") or ["x"])[0][:30]
-                items = bangla_pool("top", zlib.crc32(nm.encode()))
+                try:
+                    sd = int((p.get("seed") or ["0"])[0])
+                except ValueError:
+                    sd = 0
+                items = bangla_pool("top", sd ^ zlib.crc32(nm.encode()))
             elif src == "mood":
                 import zlib
                 from concurrent.futures import ThreadPoolExecutor
@@ -506,7 +510,7 @@ class handler(BaseHTTPRequestHandler):
                                 parts.append(f.result(timeout=20))
                             except Exception:
                                 parts.append([])
-                    parts[1] = parts[1][:25]
+                    parts[1] = parts[1][:40]
                     items, seen = [], set()
                     for part in parts:
                         for x in part:
@@ -515,6 +519,13 @@ class handler(BaseHTTPRequestHandler):
                                 items.append(x)
                     if items:
                         _CACHE[ck] = (time.time(), items)
+                import random
+                try:
+                    sd = int((p.get("seed") or ["0"])[0])
+                except ValueError:
+                    sd = 0
+                items = items[:]
+                random.Random(sd ^ zlib.crc32(nm.encode())).shuffle(items)
             elif src in ("top", "trend", "vid"):
                 cs = [c for c in (p.get("country") or ["IN,BD"])[0].upper().split(",") if c in ALLOWED] or list(ALLOWED)
                 items, _ = merged(cs, src)

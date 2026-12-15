@@ -3255,7 +3255,7 @@ const YM_PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13a1
 const YM_ARR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5 7 7-7 7"/></svg>';
 async function ymFetch(qs,n,o){
   o=o||{};const out=[],seen=new Set();
-  const pg=o.fresh?1+Math.floor(Math.random()*3):1;
+  const pg=o.fresh?1+Math.floor(Math.random()*2):1;
   const res=await Promise.all(qs.map(q=>fetchSongs(q,pg,new AbortController(),!!o.long).catch(()=>null)));
   let all=[];res.forEach(r=>{if(r)all.push(...r)});
   if(o.fresh)shuffle(all);
@@ -4439,14 +4439,15 @@ function isMovieClip(v){
 }
 /* songs come from the country charts / YouTube Music radio, never from keyword searches: '@top' '@trend' '@vid' '@radio' '@radio:VIDEOID' */
 const CH_API='/api/charts';
+const CH_SEED=Math.floor(Math.random()*1e9);
 function chartUrl(q,page){
   const bd=S.country==='BD',c=bd?'BD':'IN,BD';
   let src=q.slice(1),id='';
   /* Bangla mode: mixes, moods and radios without a seed song also come from the Bangla pool */
-  if(bd&&(src.startsWith('mood:')||src.startsWith('mix:')||src==='radio'))return `${CH_API}?src=bn&name=${encodeURIComponent(src.replace(/^(mood|mix):/,''))}&page=${page}`;
+  if(bd&&(src.startsWith('mood:')||src.startsWith('mix:')||src==='radio'))return `${CH_API}?src=bn&name=${encodeURIComponent(src.replace(/^(mood|mix):/,''))}&page=${page}&seed=${CH_SEED}`;
   if(src.startsWith('artist:'))return `${CH_API}?src=artist&name=${encodeURIComponent(src.slice(7))}&page=${page}`;
   if(src.startsWith('mix:'))src='radio';
-  if(src.startsWith('mood:'))return `${CH_API}?src=mood&name=${encodeURIComponent(src.slice(5))}&page=${page}`;
+  if(src.startsWith('mood:'))return `${CH_API}?src=mood&name=${encodeURIComponent(src.slice(5))}&page=${page}&seed=${CH_SEED}`;
   if(src==='radio'||src.startsWith('radio:')){
     id=src.slice(6);src='radio';
     if(!id){
