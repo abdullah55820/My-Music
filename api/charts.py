@@ -431,7 +431,15 @@ class handler(BaseHTTPRequestHandler):
                 nm = (p.get("name") or ["x"])[0][:30]
                 items = bangla_pool("top", zlib.crc32(nm.encode()))
             elif src == "mood":
-                items = mood_for((p.get("name") or [""])[0][:30])
+                import zlib, random
+                nm = (p.get("name") or [""])[0][:30]
+                items, seen = [], set()
+                for part in (merged(["IN", "BD"], "top")[0], merged(["IN", "BD"], "trend")[0], bangla_pool("top", 7)[:40]):
+                    for x in part:
+                        if x["videoId"] not in seen and 0 < x.get("lengthSeconds", 0) <= 600:
+                            seen.add(x["videoId"])
+                            items.append(x)
+                random.Random(zlib.crc32(nm.encode())).shuffle(items)
             elif src in ("top", "trend", "vid"):
                 cs = [c for c in (p.get("country") or ["IN,BD"])[0].upper().split(",") if c in ALLOWED] or list(ALLOWED)
                 items, _ = merged(cs, src)
