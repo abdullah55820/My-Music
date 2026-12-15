@@ -378,16 +378,21 @@ def mood_regional(name):
                 break
         if params:
             lists = [pl for pl in (y.get_mood_playlists(params) or []) if REGIONAL.search(str(pl.get("title") or ""))]
-            for pl in lists[:5]:
+            from concurrent.futures import ThreadPoolExecutor
+
+            def grab(pl):
                 try:
-                    tracks = y.get_playlist(pl["playlistId"], limit=40).get("tracks") or []
+                    return y.get_playlist(pl["playlistId"], limit=40).get("tracks") or []
                 except Exception:
-                    continue
-                for t in tracks:
-                    n = norm(t)
-                    if n and n["videoId"] not in seen:
-                        seen.add(n["videoId"])
-                        out.append(n)
+                    return []
+
+            with ThreadPoolExecutor(5) as ex:
+                for tracks in ex.map(grab, lists[:5]):
+                    for t in tracks:
+                        n = norm(t)
+                        if n and n["videoId"] not in seen:
+                            seen.add(n["videoId"])
+                            out.append(n)
     except Exception:
         LOG.warning("mood_regional failed", exc_info=True)
     if out:
@@ -485,16 +490,31 @@ class handler(BaseHTTPRequestHandler):
                 nm = (p.get("name") or ["x"])[0][:30]
                 items = bangla_pool("top", zlib.crc32(nm.encode()))
             elif src == "mood":
-                import zlib, random
+                import zlib
+                from concurrent.futures import ThreadPoolExecutor
                 nm = (p.get("name") or [""])[0][:30]
-                items, seen = [], set()
-                for part in (mood_regional(nm), bangla_pool("top", zlib.crc32(nm.encode()))[:25], merged(["IN", "BD"], "top")[0]):
-                    for x in part:
-                        if x["videoId"] not in seen and 0 < x.get("lengthSeconds", 0) <= 600:
-                            seen.add(x["videoId"])
-                            items.append(x)
-                    if len(items) >= 60:
-                        break
+                ck = ("moodmix", nm)
+                hit = _CACHE.get(ck)
+                if hit and time.time() - hit[0] < TTL * 4:
+                    items = hit[1]
+                else:
+                    with ThreadPoolExecutor(3) as ex:
+                        fs = [ex.submit(mood_regional, nm), ex.submit(bangla_pool, "top", zlib.crc32(nm.encode())), ex.submit(lambda: merged(["IN", "BD"], "top")[0])]
+                        parts = []
+                        for f in fs:
+                            try:
+                                parts.append(f.result(timeout=20))
+                            except Exception:
+                                parts.append([])
+                    parts[1] = parts[1][:25]
+                    items, seen = [], set()
+                    for part in parts:
+                        for x in part:
+                            if x["videoId"] not in seen and 0 < x.get("lengthSeconds", 0) <= 600:
+                                seen.add(x["videoId"])
+                                items.append(x)
+                    if items:
+                        _CACHE[ck] = (time.time(), items)
             elif src in ("top", "trend", "vid"):
                 cs = [c for c in (p.get("country") or ["IN,BD"])[0].upper().split(",") if c in ALLOWED] or list(ALLOWED)
                 items, _ = merged(cs, src)
