@@ -401,6 +401,20 @@ class handler(BaseHTTPRequestHandler):
         if YTMusic is None:
             return self._send(503, {"error": "ytmusicapi missing"})
         try:
+            if src == "debug3":
+                out = {}
+                for loc in ("IN", "BD", "US"):
+                    y = YTMusic(location=loc)
+                    row = {}
+                    for cats in (y.get_mood_categories() or {}).values():
+                        for c in cats:
+                            if str(c.get("title")).lower() in ("party", "sad", "workout"):
+                                try:
+                                    row[c["title"]] = [pl.get("title") for pl in (y.get_mood_playlists(c["params"]) or [])[:12]]
+                                except Exception as e:
+                                    row[c["title"]] = str(e)[:80]
+                    out[loc] = row
+                return self._send(200, out)
             if src == "debug2":
                 y = YTMusic(location="BD")
                 ch = y.get_charts(country="BD") or {}
