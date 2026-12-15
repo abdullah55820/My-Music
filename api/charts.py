@@ -355,6 +355,46 @@ def bangla_pool(src, seed=None):
     return items
 
 
+REGIONAL = re.compile(r"bollywood|hindi|punjabi|bangla|bengali|desi|indian|bhangra|sufi|ghazal|arijit|[\u0900-\u097f\u0980-\u09ff]", re.I)
+
+
+def mood_regional(name):
+    """YT Music mood playlists whose title is Hindi/Punjabi/Bangla (e.g. 'Bollywood Workout'), for the Mix mode chips."""
+    key = ("moodr", name)
+    hit = _CACHE.get(key)
+    if hit and time.time() - hit[0] < TTL * 4:
+        return hit[1]
+    out, seen = [], set()
+    try:
+        y = YTMusic(location="IN")
+        words = MOOD_ALIAS.get(name.lower(), (name.lower(),))
+        params = None
+        for cats in (y.get_mood_categories() or {}).values():
+            for c in cats:
+                if any(w in str(c.get("title") or "").lower() for w in words):
+                    params = c.get("params")
+                    break
+            if params:
+                break
+        if params:
+            lists = [pl for pl in (y.get_mood_playlists(params) or []) if REGIONAL.search(str(pl.get("title") or ""))]
+            for pl in lists[:5]:
+                try:
+                    tracks = y.get_playlist(pl["playlistId"], limit=40).get("tracks") or []
+                except Exception:
+                    continue
+                for t in tracks:
+                    n = norm(t)
+                    if n and n["videoId"] not in seen:
+                        seen.add(n["videoId"])
+                        out.append(n)
+    except Exception:
+        LOG.warning("mood_regional failed", exc_info=True)
+    if out:
+        _CACHE[key] = (time.time(), out)
+    return out
+
+
 def merged(countries, src):
     if list(countries) == ["BD"]:
         return bangla_pool(src), False
@@ -448,12 +488,13 @@ class handler(BaseHTTPRequestHandler):
                 import zlib, random
                 nm = (p.get("name") or [""])[0][:30]
                 items, seen = [], set()
-                for part in (merged(["IN", "BD"], "top")[0], merged(["IN", "BD"], "trend")[0], bangla_pool("top", 7)[:40]):
+                for part in (mood_regional(nm), bangla_pool("top", zlib.crc32(nm.encode()))[:25], merged(["IN", "BD"], "top")[0]):
                     for x in part:
                         if x["videoId"] not in seen and 0 < x.get("lengthSeconds", 0) <= 600:
                             seen.add(x["videoId"])
                             items.append(x)
-                random.Random(zlib.crc32(nm.encode())).shuffle(items)
+                    if len(items) >= 60:
+                        break
             elif src in ("top", "trend", "vid"):
                 cs = [c for c in (p.get("country") or ["IN,BD"])[0].upper().split(",") if c in ALLOWED] or list(ALLOWED)
                 items, _ = merged(cs, src)
