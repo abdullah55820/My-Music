@@ -3342,7 +3342,7 @@ function ymVisible(sec){
   }
   const c=ymData[sec.id];
   if(c&&!sec.shown){ymFill(sec,c);sec.shown=1}
-  if(!ymRev[sec.id]||sec.forced){ymRev[sec.id]=1;const f=sec.forced;sec.forced=false;ymLoad(sec,f||!!c)}
+  if(!ymRev[sec.id]||sec.forced){ymRev[sec.id]=1;const f=sec.forced;sec.forced=false;if(c&&!f&&sec.shown)return;ymLoad(sec,!!f)}
 }
 function ymList(title,id){
   const l=ymData[id]||[],flat=l.length&&l[0].songs?l.flatMap(x=>x.songs):l,d=(ymSecs[id]&&ymSecs[id].def)||{};
