@@ -6966,13 +6966,14 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   const rip={L:mkR('L'),R:mkR('R')};
   const ripple=(k,txt)=>{const h=rip[k];h.querySelector('span').textContent=txt;h.classList.remove('on');void h.offsetWidth;h.classList.add('on');art.classList.remove('skbump');void art.offsetWidth;art.classList.add('skbump')};
   let s=null,lastTap=0,lastSide=0,tm=0,gs=[],step=0;
-  const GAP=16,EASE='.4s cubic-bezier(.22,1,.36,1)';
+  const GAP=16,EASE='.34s cubic-bezier(.25,.9,.3,1)';
   const mkG=v=>{const g=art.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
     const im=g.querySelector('img');if(im&&v){im.removeAttribute('srcset');im.src=thumbOf(v)}
     g.style.cssText='position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1;pointer-events:none;transition:none';az.append(g);return g};
   const mv=(g,x)=>{g.style.setProperty('transform','translate3d('+x+'px,0,0)','important')};
   const place=(dx,tr)=>{
     mv(gs[0],dx-step);mv(gs[1],dx+step);P(art,'transform','translate3d('+dx+'px,0,0)');
+    gs[0].style.visibility=dx>0?'visible':'hidden';gs[1].style.visibility=dx<0?'visible':'hidden';
     gs.forEach(g=>g.style.transition=tr||'none');P(art,'transition',tr||'none');
   };
   const cleanup=()=>{gs.forEach(g=>g.remove());gs=[];clear(art);art.style.removeProperty('visibility')};
@@ -6998,19 +6999,20 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     const dx=o.dx,go=Math.abs(dx)>step*.28||Math.abs(vx)>.45;
     const dir=dx<0?1:-1;
     if(!go){
-      requestAnimationFrame(()=>place(0,'transform '+EASE));
-      tm=setTimeout(cleanup,440);return;
+      void az.offsetWidth;place(0,'transform '+EASE);
+      tm=setTimeout(cleanup,400);return;
     }
     /* the old cover becomes a copy that keeps sliding; the song changes right now */
     const cur=mkG(queue[idx]);mv(cur,dx);gs.push(cur);
     P(art,'visibility','hidden');
     dir>0?next():prev();
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    void az.offsetWidth;                                   /* start from exactly where the finger let go */
+    {
       const k=-dir*step;
       gs.forEach(g=>g.style.transition='transform '+EASE);
       mv(gs[0],-step+k);mv(gs[1],step+k);mv(cur,k);
-    }));
-    tm=setTimeout(cleanup,460);
+    }
+    tm=setTimeout(cleanup,400);
   };
   az.addEventListener('touchend',e=>{
     if(!s)return;const o=s;s=null;
