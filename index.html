@@ -2015,8 +2015,8 @@ function makeYT(){
         syncVideo();
         if(pending){const id=pending;pending=null;yt.loadVideoById({videoId:id,startSeconds:0,suggestedQuality:ytQ()});kickYT(id)}
       },
-      onStateChange:onState,
-      onError:onYtError
+      onStateChange:stGate,
+      onError:e=>{if(!e||e.target===yt)onYtError()}
     }
   });
 }
@@ -2025,10 +2025,44 @@ function dropYT(){
   if(!apiReady||!yt)return;
   try{yt.stopVideo()}catch(e){}
   try{yt.destroy()}catch(e){}
-  yt=null;apiReady=false;ytMaking=false;
+  try{if(yt2)yt2.destroy()}catch(e){}
+  yt=null;yt2=null;bgReady=false;bgId=null;bgBuf=false;apiReady=false;ytMaking=false;
 }
 
 ensureYTApi();
+
+
+/* ---- pre-load the NEXT song in a second hidden player; when you go next, that player simply takes over (no wait) ---- */
+let yt2=null,bgReady=false,bgId=null,bgBuf=false,bgWant=false,bgMaking=false;
+function stGate(e){
+  if(!e)return;
+  if(e.target===yt){onState(e);return}
+  if(e.data===YT.PlayerState.PLAYING&&bgWant){bgWant=false;bgBuf=true;try{e.target.pauseVideo()}catch(_){}}
+}
+function makeYT2(){
+  if(yt2||bgMaking||!apiReady||!(window.YT&&YT.Player))return;
+  bgMaking=true;
+  if(!$('ytp2')){const d=document.createElement('div');d.id='ytp2';$('yt').appendChild(d)}
+  yt2=new YT.Player('ytp2',{height:'1080',width:'1920',playerVars:{autoplay:0,controls:0,disablekb:1,playsinline:1,rel:0},
+    events:{onReady:()=>{bgReady=true;bgMaking=false;try{syncVideo()}catch(_){}precue()},onStateChange:stGate,onError:()=>{bgId=null;bgBuf=false;bgWant=false}}});
+}
+function precue(){
+  try{
+    if(!apiReady||vidMode||isLoc()||mode==='closed'||document.hidden||!navigator.onLine||shuf||S.saver==='on'||!queue.length||idx<0)return;
+    const nv=queue[idx+1];if(!nv||nv.local||!nv.videoId)return;
+    if(!yt2||!bgReady){makeYT2();return}
+    if(bgId===nv.videoId)return;
+    bgId=nv.videoId;bgBuf=false;bgWant=true;
+    yt2.mute();yt2.loadVideoById({videoId:bgId,startSeconds:0,suggestedQuality:ytQ()});
+  }catch(e){}
+}
+function swapYT(v){
+  const old=yt;yt=yt2;yt2=old;bgId=null;bgBuf=false;bgWant=false;
+  try{yt.unMute();yt.seekTo(0,true);yt.playVideo()}catch(e){}
+  try{old.pauseVideo();old.mute()}catch(e){}
+  layerYT();kickYT(v.videoId);
+  setTimeout(()=>{if(!playing&&queue[idx]&&queue[idx].videoId===v.videoId&&!isLoc()){try{yt.unMute();yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});yt.playVideo()}catch(e){}}},1500);
+}
 
 function onState(e){
   if(isLoc())return;
@@ -2812,8 +2846,18 @@ let vidMode=false,vidFS=false;
    PC: the iframe simply fills the video box (no scale), which removes the horizontal seam line. */
 /* Data Saver: lowest video quality + a tiny player size (YouTube picks quality from the player size) */
 const ytQ=()=>S.saver==='on'?'tiny':'hd1080';
+function layerYT(){
+  try{
+    const act=yt&&yt.getIframe?yt.getIframe():null;
+    $('yt').querySelectorAll('iframe').forEach(f=>{const a=f===act;f.style.zIndex=a?1:0;f.style.opacity=a?1:0;f.style.pointerEvents=a?'':'none'});
+  }catch(e){}
+}
 function ytFrame(sc){
-  const f=$('yt').querySelector('iframe');
+  const fs=[...$('yt').querySelectorAll('iframe')];
+  fs.forEach(f=>ytFrame1(f,sc));
+  layerYT();
+}
+function ytFrame1(f,sc){
   if(!f)return;
   if(isDesk()){
     f.style.cssText='position:absolute;left:0;top:0;border:0;max-width:none;width:100%;height:100%;transform:none';
@@ -3857,7 +3901,7 @@ function warmNear(){
 }
 function setInfo(v){
   const id=v.videoId;
-  setTimeout(warmNear,0);setTimeout(saveQ,300);
+  setTimeout(warmNear,0);setTimeout(saveQ,300);setTimeout(precue,2500);
   if(!v.local){fbThumb($('pThumb'),id);fbThumb($('mThumb'),id)}
   $('likeBtn').classList.toggle('liked',getLiked().some(x=>x.videoId===id));
   paintInfo(v);
@@ -3961,7 +4005,8 @@ function playAt(i,list,deferUI){
     try{au.pause()}catch(e){}
     msMode(false);
     kickAbort=false;
-    if(apiReady){yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});try{yt.playVideo()}catch(e){}kickYT(v.videoId)}
+    if(apiReady&&yt2&&bgReady&&bgBuf&&bgId===v.videoId&&!vidMode)swapYT(v);
+    else if(apiReady){yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});try{yt.playVideo()}catch(e){}kickYT(v.videoId)}
     else{pending=v.videoId;ensureYTApi();makeYT()}
   }
   if(smartFirst){const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)}
