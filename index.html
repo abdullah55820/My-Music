@@ -3932,13 +3932,22 @@ function playAt(i,list){
   idleLast=false;
 
   idx=i;
+  /* start the audio FIRST - the screen work below (history, cover, colours) must not delay the sound */
+  if(!v.local){
+    playing=false;
+    try{au.pause()}catch(e){}
+    msMode(false);
+    kickAbort=false;
+    if(apiReady){yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});try{yt.playVideo()}catch(e){}kickYT(v.videoId)}
+    else{pending=v.videoId;ensureYTApi();makeYT()}
+  }
   if(smartFirst){const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)}
-  addHist(v);
   if(mode==='closed'){mode='mini';$('mini').classList.add('visible');apply()}
   setInfo(v);
   resetProg();
   playing=false;
   icons();
+  setTimeout(()=>addHist(v),150);
 
   if(v.local){
     pending=null;
@@ -3952,12 +3961,6 @@ function playAt(i,list){
     setTimeout(warmYT,1200);
     return;
   }
-
-  try{au.pause()}catch(e){}
-  msMode(false);
-  kickAbort=false;
-  if(apiReady){yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});try{yt.playVideo()}catch(e){}kickYT(v.videoId)}
-  else{pending=v.videoId;ensureYTApi();makeYT()}
 
 }
 
@@ -7033,7 +7036,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     void az.offsetWidth;
     const k=-dir*step;
     glide(cur,k,null,null,tr);glide(gs[0],-step+k,dir<0?1:0,null,tr);glide(gs[1],step+k,dir>0?1:0,null,tr);
-    setTimeout(()=>{dir>0?next():prev()},60);                      /* song changes while the cover is already sliding */
+    setTimeout(()=>{dir>0?next():prev()},20);                      /* song changes while the cover is already sliding */
     tm=setTimeout(cleanup,D*1000+60);
   };
   az.addEventListener('touchend',e=>{
