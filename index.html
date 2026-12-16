@@ -3825,6 +3825,12 @@ function buildWave(v){
   az.addEventListener('touchcancel',()=>end(true),{passive:true});
 })();
 
+function quickTitle(v){
+  try{
+    $('pTitle').textContent=$('mTitle').textContent=sName(v)||'Unknown Song';
+    $('pArtist').textContent=$('mArtist').textContent=v.author||(v.local?'My Files':'YouTube');
+  }catch(e){}
+}
 function paintInfo(v){
   $('pThumb').src=$('mThumb').src=thumbOf(v);
   try{updPeeks();buildWave(v);setHomeTint(v);auroraGreet();if(emOn())auroraGreet()}catch(e){}
@@ -7061,6 +7067,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     glide(cur,k,null,null,tr);glide(gs[0],-step+k,dir<0?1:0,null,tr);glide(gs[1],step+k,dir>0?1:0,null,tr);
     /* the sound starts at once (inside the touch); the heavy screen work for the new song follows after the slide has begun */
     const n=queue.length,tgt=(idx+dir+n)%n;
+    quickTitle(queue[tgt]);                                  /* the name changes together with the cover */
     if(!shuf&&n>1&&queue[tgt]&&!queue[tgt].local&&!(isLiveQ(queue)&&dir>0&&idx>=n-1)&&!(dir>0&&idx>=n-1&&!isLiveQ(queue)))playAt(tgt,null,true);
     else setTimeout(()=>{dir>0?next():prev()},50);
     tm=setTimeout(cleanup,D*1000+60);
