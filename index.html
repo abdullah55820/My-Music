@@ -3934,7 +3934,7 @@ function closePlayer(){
   resetProg();
 }
 
-function playAt(i,list){
+function playAt(i,list,deferUI){
   if(list)artistPlaybackName=(avOpen&&list===ART.videos&&avA)?avA.n:'';
   let smartFirst=false;
   /* a song tapped in Home / Search plays on its own and is followed by similar songs (same artist + language), not by the next random card */
@@ -3959,12 +3959,16 @@ function playAt(i,list){
     else{pending=v.videoId;ensureYTApi();makeYT()}
   }
   if(smartFirst){const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)}
-  if(mode==='closed'){mode='mini';$('mini').classList.add('visible');apply()}
-  setInfo(v);
-  resetProg();
-  playing=false;
-  icons();
-  setTimeout(()=>addHist(v),150);
+  const ui=()=>{
+    if(queue[idx]!==v)return;
+    if(mode==='closed'){mode='mini';$('mini').classList.add('visible');apply()}
+    setInfo(v);
+    resetProg();
+    playing=false;
+    icons();
+    setTimeout(()=>addHist(v),150);
+  };
+  if(deferUI&&!v.local)setTimeout(ui,60);else ui();
 
   if(v.local){
     pending=null;
@@ -7055,7 +7059,10 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     void az.offsetWidth;
     const k=-dir*step;
     glide(cur,k,null,null,tr);glide(gs[0],-step+k,dir<0?1:0,null,tr);glide(gs[1],step+k,dir>0?1:0,null,tr);
-    setTimeout(()=>{dir>0?next():prev()},50);   /* the slide starts first; the song changes while it is already moving */
+    /* the sound starts at once (inside the touch); the heavy screen work for the new song follows after the slide has begun */
+    const n=queue.length,tgt=(idx+dir+n)%n;
+    if(!shuf&&n>1&&queue[tgt]&&!queue[tgt].local&&!(isLiveQ(queue)&&dir>0&&idx>=n-1)&&!(dir>0&&idx>=n-1&&!isLiveQ(queue)))playAt(tgt,null,true);
+    else setTimeout(()=>{dir>0?next():prev()},50);
     tm=setTimeout(cleanup,D*1000+60);
   };
   az.addEventListener('touchend',e=>{
