@@ -6974,6 +6974,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   const place=(dx,tr)=>{
     mv(gs[0],dx-step);mv(gs[1],dx+step);P(art,'transform','translate3d('+dx+'px,0,0)');
     gs[0].style.visibility=dx>0?'visible':'hidden';gs[1].style.visibility=dx<0?'visible':'hidden';
+    {const f=Math.min(1,Math.abs(dx)/(step*.5));gs[0].style.opacity=dx>0?f:0;gs[1].style.opacity=dx<0?f:0}
     gs.forEach(g=>g.style.transition=tr||'none');P(art,'transition',tr||'none');
   };
   const cleanup=()=>{gs.forEach(g=>g.remove());gs=[];clear(art);art.style.removeProperty('visibility')};
@@ -6988,7 +6989,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     if(!s.on){
       if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){s=null;return}
       if(queue.length>1&&Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.2){
-        s.on=true;window.__artLock=1;const n=queue.length;step=art.getBoundingClientRect().width+GAP;
+        s.on=true;window.__artLock=1;const n=queue.length;step=Math.max(art.getBoundingClientRect().width+GAP,innerWidth);
         gs=[mkG(queue[(idx-1+n)%n]),mkG(queue[(idx+1)%n])];
       }else return;
     }
@@ -7009,8 +7010,9 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     void az.offsetWidth;                                   /* start from exactly where the finger let go */
     {
       const k=-dir*step;
-      gs.forEach(g=>g.style.transition='transform '+EASE);
+      gs.forEach(g=>g.style.transition='transform '+EASE+',opacity '+EASE);
       mv(gs[0],-step+k);mv(gs[1],step+k);mv(cur,k);
+      gs[dir>0?1:0].style.opacity=1;
     }
     tm=setTimeout(cleanup,400);
   };
