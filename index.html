@@ -3290,6 +3290,7 @@ function ymFill(sec,data){
   if(sec.id==='tiles'){
     const g=ymEl('div','ymtiles');
     data.forEach(t=>{if(!t.songs||t.songs.length<2)return;const b=ymEl('button','ymt');b.type='button';b.append(ymCo(t.songs),ymEl('b',null,t.n));b.insertAdjacentHTML('beforeend',YM_ARR);b.onclick=()=>{const x=YM_TILES.find(z=>z[0]===t.n);ymOpen(t.n,x?x[1]:t.n)};g.append(b)});
+    try{const f=g.querySelector('.ymt');if(f)ymLastTile(f)}catch(e){}
     body.append(g);return;
   }
   if(d.k==='cards'||d.k==='video'){
@@ -3463,7 +3464,6 @@ function ymBuild(){
     YM_MOODS.forEach(([n,q])=>{const b=ymEl('button','ymchip',n);b.type='button';b.onclick=()=>ymMoodGo(b,q,n);row.append(b)});
     $('emChipSlot').append(row);
   }
-  try{ymLast()}catch(e){}
   if(!ymBuilt){
     ymBuilt=true;
     ymObs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const sec=ymSecs[e.target.dataset.id];if(sec)ymVisible(sec)}}),{rootMargin:'700px 0px'});
@@ -3480,16 +3480,18 @@ function ymBuild(){
 /* ---- last song: shown first on Home, and put in the mini player when the app is opened again ---- */
 let idleLast=false;
 function lastSong(){try{return getHist().find(v=>v&&v.videoId&&!v.local)||null}catch(e){return null}}
+function ymLastTile(b){
+  const v=lastSong();if(!b||!v)return false;
+  b.textContent='';
+  const im=ymEl('img');im.alt='';im.decoding='async';im.src=thumbOf(v);im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
+  b.append(im,ymEl('b',null,sName(v)||v.title||''));b.insertAdjacentHTML('beforeend',YM_ARR);
+  b.dataset.last='1';b.onclick=()=>{const x=lastSong();if(x)playAt(0,[x])};
+  return true;
+}
 function ymLast(){
-  const home=$('ymHome');if(!home)return;
-  let b=$('ymLast');const v=lastSong();
-  if(!v){if(b)b.hidden=true;return}
-  if(!b){b=ymEl('button','ymlast');b.id='ymLast';b.type='button';home.prepend(b)}
-  b.hidden=false;b.textContent='';
-  const im=ymImg(v);
-  const t=ymEl('div','ymlt');t.append(ymEl('span',null,'Continue listening'),ymEl('b',null,sName(v)||v.title||''),ymEl('i',null,v.author||''));
-  b.append(im,t);b.insertAdjacentHTML('beforeend',YM_ARR);
-  b.onclick=()=>{const x=lastSong();if(x)playAt(0,[x])};
+  const old=$('ymLast');if(old)old.remove();
+  const b=document.querySelector('#ymHome .ymtiles .ymt');
+  if(b&&b.dataset.last)ymLastTile(b);
 }
 function restoreLast(){
   const v=lastSong();
