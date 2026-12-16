@@ -3822,8 +3822,23 @@ function paintInfo(v){
   updateMedia(v);
 }
 
+/* keep the covers of the songs around the current one downloaded, and keep the queue filled ahead, so quick swipes never wait for the network */
+const warmSeen=new Map();
+function warmNear(){
+  try{
+    const n=queue.length;if(!n||idx<0)return;
+    for(let d=-4;d<=6;d++){
+      const v=queue[((idx+d)%n+n)%n];if(!v||v.local)continue;
+      const u=thumbOf(v);if(!u||warmSeen.has(u))continue;
+      const im=new Image();im.decoding='async';im.src=u;warmSeen.set(u,im);
+      if(warmSeen.size>60)warmSeen.delete(warmSeen.keys().next().value);
+    }
+    if(n-idx<7&&mode!=='closed'&&!isLiveQ(queue))smartMore().then(ok=>{if(ok)warmNear()});
+  }catch(e){}
+}
 function setInfo(v){
   const id=v.videoId;
+  setTimeout(warmNear,0);
   if(!v.local){fbThumb($('pThumb'),id);fbThumb($('mThumb'),id)}
   $('likeBtn').classList.toggle('liked',getLiked().some(x=>x.videoId===id));
   paintInfo(v);
