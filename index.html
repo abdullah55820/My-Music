@@ -3500,7 +3500,7 @@ function ymLastTile(b){
   b.textContent='';
   const im=ymEl('img');im.alt='';im.decoding='async';im.src=thumbOf(v);im.style.cssText='position:absolute;inset:0;width:100%;height:100%;object-fit:cover';
   b.append(im,ymEl('b',null,'Continue'));b.insertAdjacentHTML('beforeend',YM_ARR);b.title=(sName(v)||v.title||'');
-  b.dataset.last='1';b.onclick=()=>{const x=lastSong();if(!x)return;playAt(0,[x]);const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)};
+  b.dataset.last='1';b.onclick=()=>{const x=lastSong();if(!x)return;if(idleLast&&queue[idx]&&queue[idx].videoId===x.videoId){playAt(idx);return}const sq=savedQ();if(sq&&sq.q[sq.i]&&sq.q[sq.i].videoId===x.videoId){playAt(sq.i,sq.q.map(y=>Object.assign({},y)));return}playAt(0,[x]);const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)};
   return true;
 }
 function ymLast(){
@@ -3508,10 +3508,23 @@ function ymLast(){
   const b=document.querySelector('#ymHome .ymtiles .ymt');
   if(b&&b.dataset.last)ymLastTile(b);
 }
+/* the queue survives closing the app: no new search when the same song is opened again */
+function saveQ(){
+  try{
+    if(!queue.length||idx<0||isLiveQ(queue)&&queue.length>120&&false)return;
+    const lo=Math.max(0,idx-10),part=queue.slice(lo,lo+120).filter(v=>v&&!v.local).map(v=>({videoId:v.videoId,title:v.title,author:v.author,lengthSeconds:v.lengthSeconds,videoThumbnails:v.videoThumbnails,artworkSource:v.artworkSource,chart:v.chart||undefined}));
+    const cv=queue[idx];if(!cv||cv.local)return;
+    LS.set('sf_queue_v1',{id:cv.videoId,i:part.findIndex(v=>v.videoId===cv.videoId),q:part});
+  }catch(e){}
+}
+function savedQ(){try{const d=LS.get('sf_queue_v1',null);return d&&d.q&&d.q.length&&d.i>=0?d:null}catch(e){return null}}
 function restoreLast(){
   const v=lastSong();
   if(!v||queue.length||mode!=='closed')return;
-  queue=[Object.assign({},v)];idx=0;idleLast=true;
+  const sq=savedQ();
+  if(sq&&sq.q[sq.i]&&sq.q[sq.i].videoId===v.videoId){queue=sq.q.map(x=>Object.assign({},x));idx=sq.i;idleLast=true}
+  else{queue=[Object.assign({},v)];idx=0;idleLast=true}
+  idleLast=true;
   mode='mini';$('mini').classList.add('visible');apply();
   setInfo(queue[0]);playing=false;try{icons()}catch(e){}
 }
@@ -3838,7 +3851,7 @@ function warmNear(){
 }
 function setInfo(v){
   const id=v.videoId;
-  setTimeout(warmNear,0);
+  setTimeout(warmNear,0);setTimeout(saveQ,300);
   if(!v.local){fbThumb($('pThumb'),id);fbThumb($('mThumb'),id)}
   $('likeBtn').classList.toggle('liked',getLiked().some(x=>x.videoId===id));
   paintInfo(v);
@@ -3925,7 +3938,11 @@ function playAt(i,list){
   if(list)artistPlaybackName=(avOpen&&list===ART.videos&&avA)?avA.n:'';
   let smartFirst=false;
   /* a song tapped in Home / Search plays on its own and is followed by similar songs (same artist + language), not by the next random card */
-  if(list&&(list===D.home.videos||list===D.search.videos)&&list[i]&&list[i].videoId&&!list[i].local){queue=[list[i]];i=0;smartFirst=true}
+  if(list&&(list===D.home.videos||list===D.search.videos)&&list[i]&&list[i].videoId&&!list[i].local){
+    const cq=queue[idx];
+    if(cq&&cq.videoId===list[i].videoId&&queue.length>1){list=null;i=idx}   /* same song again: keep the queue we already have */
+    else{queue=[list[i]];i=0;smartFirst=true}
+  }
   else if(list)queue=isLiveQ(list)?list:list.slice();
   const v=queue[i];
   if(!v||!v.videoId)return;
@@ -3978,12 +3995,14 @@ async function smartMore(){
     const have=new Set(q0.map(v=>v.videoId));
     q0.forEach(v=>{const k=songKey(v);if(k)have.add(k)});
     try{getHist().slice(0,60).forEach(v=>have.add(v.videoId))}catch(e){}
-    const res=(await Promise.all([fetchSongs('@radio:'+cur.videoId,1,new AbortController()),fetchSongs('@radio:'+cur.videoId,2,new AbortController())])).map(r=>r||[]);
+    let rm=LS.get('sf_radio_v1',{});const hit=rm[cur.videoId];
+    const res=hit&&Date.now()-hit.t<864e5?[hit.s]:(await Promise.all([fetchSongs('@radio:'+cur.videoId,1,new AbortController()),fetchSongs('@radio:'+cur.videoId,2,new AbortController())])).map(r=>r||[]);
+    if(!hit||Date.now()-hit.t>=864e5){try{const f=res.flat().slice(0,40);if(f.length){rm=LS.get('sf_radio_v1',{});rm[cur.videoId]={t:Date.now(),s:f};const ks=Object.keys(rm);if(ks.length>30)ks.sort((a,b)=>rm[a].t-rm[b].t).slice(0,ks.length-30).forEach(k=>delete rm[k]);LS.set('sf_radio_v1',rm)}}catch(e){}}
     if(queue!==q0||idx!==i0)return false;
     const out=[],seen=new Set();
     res.flat().forEach(v=>{const k=songKey(v);if(!v||!v.videoId||have.has(v.videoId)||seen.has(v.videoId)||(k&&(have.has(k)||seen.has(k)))||out.length>=10)return;seen.add(v.videoId);if(k)seen.add(k);out.push(Object.assign({smart:true},v))});
     if(!out.length)return false;
-    q0.push(...out);
+    q0.push(...out);setTimeout(saveQ,0);
     return true;
   }catch(e){return false}
   finally{smartBusy=false}
@@ -7036,7 +7055,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     void az.offsetWidth;
     const k=-dir*step;
     glide(cur,k,null,null,tr);glide(gs[0],-step+k,dir<0?1:0,null,tr);glide(gs[1],step+k,dir>0?1:0,null,tr);
-    setTimeout(()=>{dir>0?next():prev()},20);                      /* song changes while the cover is already sliding */
+    dir>0?next():prev();                      /* song changes while the cover is already sliding */
     tm=setTimeout(cleanup,D*1000+60);
   };
   az.addEventListener('touchend',e=>{
