@@ -6969,7 +6969,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   const GAP=16,EASE='.34s cubic-bezier(.25,.9,.3,1)';
   const mkG=v=>{const g=art.cloneNode(true);g.removeAttribute('id');g.querySelectorAll('[id]').forEach(n=>n.removeAttribute('id'));
     const im=g.querySelector('img');if(im&&v){im.removeAttribute('srcset');im.src=thumbOf(v)}
-    g.style.cssText='position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1;pointer-events:none;transition:none';az.append(g);return g};
+    g.style.cssText='position:absolute;inset:0;width:100%;height:100%;margin:0;z-index:1;pointer-events:none;transition:none;will-change:transform,opacity';az.append(g);return g};
   const mv=(g,x)=>{g.style.setProperty('transform','translate3d('+x+'px,0,0)','important')};
   const place=(dx,tr)=>{
     mv(gs[0],dx-step);mv(gs[1],dx+step);P(art,'transform','translate3d('+dx+'px,0,0)');
@@ -6980,7 +6980,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   const cleanup=()=>{gs.forEach(g=>g.remove());gs=[];clear(art);art.style.removeProperty('visibility')};
   az.addEventListener('touchstart',e=>{
     s=null;if(!live()||e.touches.length!==1||e.target.closest('.lyr'))return;
-    clearTimeout(tm);cancelAnimationFrame(raf);raf=0;if(gs.length)cleanup();
+    clearTimeout(tm);if(gs.length)cleanup();
     const t=e.touches[0];s={x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0};
   },{passive:true});
   az.addEventListener('touchmove',e=>{
@@ -6995,37 +6995,30 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     }
     s.dx=dx;(s.h=s.h||[]).push([performance.now(),dx]);if(s.h.length>6)s.h.shift();place(dx);
   },{passive:true});
-  /* one driver moves everything: x = offset of the current cover; neighbours follow at +-step */
-  let raf=0,main=null;
-  const setX=x=>{
-    mv(gs[0],x-step);mv(gs[1],x+step);mv(main,x);
-    const f=Math.min(1,Math.abs(x)/(step*.5));
-    gs[0].style.opacity=x>0?f:0;gs[1].style.opacity=x<0?f:0;
-    gs[0].style.visibility=x>0?'visible':'hidden';gs[1].style.visibility=x<0?'visible':'hidden';
-  };
-  const tween=(x0,T,vx,done)=>{
-    cancelAnimationFrame(raf);
-    const dist=Math.abs(T-x0),dur=Math.max(.26,Math.min(.5,.3+dist/step*.16));
-    const m=Math.max(0,Math.min(1,Math.abs(vx)/1.6));            /* fast flick = keeps its speed (ease-out); slow release = gentle start */
-    const sm=p=>p*p*(3-2*p),eo=p=>1-Math.pow(1-p,3),ease=p=>(1-m)*sm(p)+m*eo(p);
-    const t0=performance.now();
-    const fr=t=>{
-      const p=Math.min(1,(t-t0)/1000/dur);setX(x0+(T-x0)*ease(p));
-      if(p<1)raf=requestAnimationFrame(fr);else{raf=0;done()}
-    };
-    raf=requestAnimationFrame(fr);
+  /* release: CSS transitions (run on the GPU, so heavy work for the new song can not make them stutter) */
+  const glide=(el,x,op,vis,tr)=>{
+    el.style.setProperty('transition',tr,'important');
+    mv(el,x);if(op!=null)el.style.opacity=op;if(vis)el.style.visibility=vis;
   };
   const endDrag=(o,vx)=>{
     window.__artLock=0;
-    const dx=o.dx,dir=dx<0?1:-1;
-    const go=Math.abs(dx)>28||(Math.abs(vx)>.3&&Math.sign(vx)===Math.sign(dx));
-    if(!go){main=art;tween(dx,0,vx,cleanup);return}
-    /* the old cover keeps sliding as a copy; the song changes right now */
-    const cur=mkG(queue[idx]);cur.style.visibility='visible';gs.push(cur);main=cur;
+    const dx=o.dx,dir=dx<0?1:-1,half=art.getBoundingClientRect().width/2;
+    const go=Math.abs(dx)>=half;                                   /* pulled at least half the cover = change song, otherwise stay */
+    const m=Math.max(0,Math.min(1,Math.abs(vx)/1.6));
+    const bez=m>.5?'cubic-bezier(.2,.75,.3,1)':'cubic-bezier(.3,.05,.2,1)',D=go?.4:.3;
+    const tr='transform '+D+'s '+bez+',opacity '+D+'s '+bez;
+    void az.offsetWidth;
+    if(!go){
+      glide(art,0,null,null,tr);glide(gs[0],-step,0,null,tr);glide(gs[1],step,0,null,tr);
+      tm=setTimeout(cleanup,D*1000+40);return;
+    }
+    const cur=mkG(queue[idx]);cur.style.visibility='visible';mv(cur,dx);gs.push(cur);
     P(art,'visibility','hidden');
-    mv(cur,dx);
-    dir>0?next():prev();
-    tween(dx,-dir*step,vx,cleanup);
+    void az.offsetWidth;
+    const k=-dir*step;
+    glide(cur,k,null,null,tr);glide(gs[0],-step+k,dir<0?1:0,null,tr);glide(gs[1],step+k,dir>0?1:0,null,tr);
+    setTimeout(()=>{dir>0?next():prev()},60);                      /* song changes while the cover is already sliding */
+    tm=setTimeout(cleanup,D*1000+60);
   };
   az.addEventListener('touchend',e=>{
     if(!s)return;const o=s;s=null;
