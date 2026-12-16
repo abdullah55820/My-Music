@@ -6980,7 +6980,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   const cleanup=()=>{gs.forEach(g=>g.remove());gs=[];clear(art);art.style.removeProperty('visibility')};
   az.addEventListener('touchstart',e=>{
     s=null;if(!live()||e.touches.length!==1||e.target.closest('.lyr'))return;
-    clearTimeout(tm);if(gs.length)cleanup();
+    clearTimeout(tm);cancelAnimationFrame(raf);raf=0;if(gs.length)cleanup();
     const t=e.touches[0];s={x:t.clientX,y:t.clientY,t:Date.now(),on:false,dx:0};
   },{passive:true});
   az.addEventListener('touchmove',e=>{
@@ -6993,33 +6993,44 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
         gs=[mkG(queue[(idx-1+n)%n]),mkG(queue[(idx+1)%n])];
       }else return;
     }
-    s.dx=dx;place(dx);
+    s.dx=dx;(s.h=s.h||[]).push([performance.now(),dx]);if(s.h.length>6)s.h.shift();place(dx);
   },{passive:true});
+  /* one driver moves everything: x = offset of the current cover; neighbours follow at +-step */
+  let raf=0,main=null;
+  const setX=x=>{
+    mv(gs[0],x-step);mv(gs[1],x+step);mv(main,x);
+    const f=Math.min(1,Math.abs(x)/(step*.5));
+    gs[0].style.opacity=x>0?f:0;gs[1].style.opacity=x<0?f:0;
+    gs[0].style.visibility=x>0?'visible':'hidden';gs[1].style.visibility=x<0?'visible':'hidden';
+  };
+  const tween=(x0,T,vx,done)=>{
+    cancelAnimationFrame(raf);
+    const dist=Math.abs(T-x0),dur=Math.max(.26,Math.min(.5,.3+dist/step*.16));
+    const m=Math.max(0,Math.min(1,Math.abs(vx)/1.6));            /* fast flick = keeps its speed (ease-out); slow release = gentle start */
+    const sm=p=>p*p*(3-2*p),eo=p=>1-Math.pow(1-p,3),ease=p=>(1-m)*sm(p)+m*eo(p);
+    const t0=performance.now();
+    const fr=t=>{
+      const p=Math.min(1,(t-t0)/1000/dur);setX(x0+(T-x0)*ease(p));
+      if(p<1)raf=requestAnimationFrame(fr);else{raf=0;done()}
+    };
+    raf=requestAnimationFrame(fr);
+  };
   const endDrag=(o,vx)=>{
     window.__artLock=0;
-    const dx=o.dx,go=Math.abs(dx)>step*.28||Math.abs(vx)>.45;
-    const dir=dx<0?1:-1;
-    if(!go){
-      void az.offsetWidth;place(0,'transform '+EASE);
-      tm=setTimeout(cleanup,400);return;
-    }
-    /* the old cover becomes a copy that keeps sliding; the song changes right now */
-    const cur=mkG(queue[idx]);mv(cur,dx);gs.push(cur);
+    const dx=o.dx,dir=dx<0?1:-1;
+    const go=Math.abs(dx)>28||(Math.abs(vx)>.3&&Math.sign(vx)===Math.sign(dx));
+    if(!go){main=art;tween(dx,0,vx,cleanup);return}
+    /* the old cover keeps sliding as a copy; the song changes right now */
+    const cur=mkG(queue[idx]);cur.style.visibility='visible';gs.push(cur);main=cur;
     P(art,'visibility','hidden');
+    mv(cur,dx);
     dir>0?next():prev();
-    void az.offsetWidth;                                   /* start from exactly where the finger let go */
-    {
-      const k=-dir*step;
-      gs.forEach(g=>g.style.transition='transform '+EASE+',opacity '+EASE);
-      mv(gs[0],-step+k);mv(gs[1],step+k);mv(cur,k);
-      gs[dir>0?1:0].style.opacity=1;
-    }
-    tm=setTimeout(cleanup,400);
+    tween(dx,-dir*step,vx,cleanup);
   };
   az.addEventListener('touchend',e=>{
     if(!s)return;const o=s;s=null;
     const t=e.changedTouches[0],dx=t.clientX-o.x,dy=t.clientY-o.y,el=Date.now()-o.t;
-    if(o.on){endDrag(o,dx/Math.max(el,1));lastTap=0;return}
+    if(o.on){const h=o.h||[],a0=h[0],n0=h[h.length-1],v=a0&&n0&&n0[0]>a0[0]?(n0[1]-a0[1])/(n0[0]-a0[0]):0;endDrag(o,v);lastTap=0;return}
     if(Math.abs(dx)>12||Math.abs(dy)>12||el>400)return;
     const r=az.getBoundingClientRect(),side=t.clientX>r.left+r.width/2?1:-1,now=Date.now();
     if(now-lastTap<320&&side===lastSide){
