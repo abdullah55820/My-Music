@@ -931,6 +931,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .avback{display:none}
 :root[data-pstyle=ytm] .avnm{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :root[data-pstyle=ytm] .avnm::before{content:'';flex:none;width:34px;height:34px;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m15 5-7 7 7 7'/></svg>") center/26px no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m15 5-7 7 7 7'/></svg>") center/26px no-repeat}
+:root[data-pstyle=ytm] body.avo #topfade{opacity:0!important;visibility:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
@@ -5104,6 +5105,42 @@ $('avNm').onclick=()=>{if(document.documentElement.dataset.pstyle==='ytm')avGoBa
   }
   av.addEventListener('touchend',()=>end(false),{passive:true});
   av.addEventListener('touchcancel',()=>end(true),{passive:true});
+})();
+
+/* YT Music UI: swipe right (also from the very left edge) on the Artists page = go back, same slide as the artist page */
+(function(){
+  const pg=$('artistsPage');let s=null,cx=0,raf=0;
+  const ok=()=>document.documentElement.dataset.pstyle==='ytm'&&activeTab==='artists'&&!avOpen&&!spOpen()&&mode!=='full'&&layers.length>0;
+  const paint=()=>{raf=0;pg.style.transform='translate3d('+cx+'px,0,0)'};
+  document.addEventListener('touchstart',e=>{
+    s=null;if(!ok()||e.touches.length!==1||!pg.contains(e.target))return;
+    const t=e.touches[0];if(t.clientX<24&&e.cancelable)e.preventDefault();
+    s={x:t.clientX,y:t.clientY,on:false,t:Date.now()};
+  },{passive:false});
+  document.addEventListener('touchmove',e=>{
+    if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
+    if(!s.on){
+      if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){s=null;return}
+      if(dx>14&&dx>Math.abs(dy)*1.5){s.on=true;pg.style.transition='none'}else return;
+    }
+    cx=Math.max(0,dx);if(!raf)raf=requestAnimationFrame(paint);
+    if(e.cancelable)e.preventDefault();
+  },{passive:false});
+  const end=cancel=>{
+    if(!s)return;const d=s;s=null;if(!d.on)return;
+    if(raf){cancelAnimationFrame(raf);raf=0}
+    const v=cx/Math.max(1,Date.now()-d.t);
+    const go=!cancel&&(cx>innerWidth*.3||(v>.5&&cx>50));
+    const reset=()=>{pg.style.transition='';pg.style.transform=''};
+    if(go){
+      pg.style.transition='transform .24s cubic-bezier(.32,.72,0,1)';pg.style.transform='translate3d('+innerWidth+'px,0,0)';
+      setTimeout(()=>{history.back();setTimeout(reset,30)},250);
+    }else{
+      pg.style.transition='transform .22s cubic-bezier(.32,.72,0,1)';pg.style.transform='';setTimeout(reset,240);
+    }
+  };
+  document.addEventListener('touchend',()=>end(false),{passive:true});
+  document.addEventListener('touchcancel',()=>end(true),{passive:true});
 })();
 function renderArtistPlayingMarks(){
   const rows=$('avList').querySelectorAll('.avr');
