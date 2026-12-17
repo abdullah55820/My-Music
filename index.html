@@ -1836,10 +1836,12 @@ function navGo(tab){
   const previousY=window.scrollY;
   window.__navFrom=previousTab;window.__navY=previousY;
   /* One browser-history entry per tab transition; restore without a second Back call. */
-  pushLayer(()=>{
+  const lf=()=>{
     if(activeTab!==previousTab)setTab(previousTab);
     requestAnimationFrame(()=>requestAnimationFrame(()=>window.scrollTo({top:previousY,behavior:'instant'})));
-  });
+  };
+  lf.from=previousTab;lf.y=previousY;
+  pushLayer(lf);
   setTab(tab);
 }
 
@@ -5107,51 +5109,68 @@ $('avNm').onclick=()=>{if(document.documentElement.dataset.pstyle==='ytm')avGoBa
   av.addEventListener('touchcancel',()=>end(true),{passive:true});
 })();
 
-/* YT Music UI: swipe right (also from the very left edge) on the Artists page = go back, same slide as the artist page */
+/* YT Music UI: swipe right from anywhere on a tab page (Search / Library / Artists) = go back to the page that was
+   open before, which stays visible underneath while dragging (Home itself has nothing to go back to). */
 (function(){
-  const pg=$('artistsPage');let s=null,cx=0,raf=0;
-  const ok=()=>document.documentElement.dataset.pstyle==='ytm'&&activeTab==='artists'&&!avOpen&&!spOpen()&&mode!=='full'&&layers.length>0;
-  const paint=()=>{raf=0;pg.style.transform='translate3d('+cx+'px,0,0)'};
+  let s=null,cx=0,raf=0,pg=null;
+  const topL=()=>layers[layers.length-1];
+  const ok=()=>document.documentElement.dataset.pstyle==='ytm'&&activeTab!=='home'&&!avOpen&&!spOpen()&&mode!=='full'&&!($('ymMood')&&!$('ymMood').hidden);
+  const hs=el=>{for(let n=0;el&&el!==document.body&&n<8;n++,el=el.parentElement){
+    if(el.scrollWidth>el.clientWidth+4){const o=getComputedStyle(el).overflowX;if(o==='auto'||o==='scroll')return true}}return false};
+  const paint=()=>{raf=0;if(pg)pg.style.transform='translate3d('+cx+'px,0,0)'};
   document.addEventListener('touchstart',e=>{
-    s=null;if(!ok()||e.touches.length!==1||!pg.contains(e.target))return;
-    const t=e.touches[0];if(t.clientX<24&&e.cancelable)e.preventDefault();
-    s={x:t.clientX,y:t.clientY,on:false,t:Date.now()};
+    s=null;if(!ok()||e.touches.length!==1)return;
+    if(e.target.closest&&e.target.closest('input,textarea,#mini,.mini,#nav,#player'))return;
+    if(hs(e.target))return;
+    const t=e.touches[0],l=topL();
+    const anim=!!(l&&l.from&&$(l.from+'Page')&&l.from!==activeTab);
+    const quick=!anim&&activeTab==='library'&&libView!=='folders'&&layers.length>0;
+    if(!anim&&!quick)return;
+    if(t.clientX<24&&e.cancelable)e.preventDefault();
+    s={x:t.clientX,y:t.clientY,on:false,t:Date.now(),anim,l};
   },{passive:false});
   document.addEventListener('touchmove',e=>{
     if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
     if(!s.on){
       if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){s=null;return}
       if(dx>14&&dx>Math.abs(dy)*1.5){
-        s.on=true;pg.style.transition='none';
-        const from=window.__navFrom||'home',under=$(from+'Page');
-        s.sy=window.scrollY;s.from=from;
-        if(under&&from!=='artists'){
+        s.on=true;
+        if(s.anim){
+          pg=$(activeTab+'Page');s.pg=pg;s.sy=window.scrollY;s.tab=activeTab;
+          const under=$(s.l.from+'Page');s.under=under;
+          pg.style.transition='none';
           pg.style.cssText+=';position:fixed;left:0;right:0;top:'+(-s.sy)+'px;z-index:50;background:var(--bg);min-height:100vh';
           under.classList.add('active');
-          if(from==='home')$('homeBar').hidden=false;
-          window.scrollTo({top:window.__navY||0,behavior:'instant'});
-          s.under=under;
+          $('homeBar').hidden=s.l.from!=='home';
+          $('tabRow').hidden=!(s.l.from==='home'||s.l.from==='artists');
+          window.scrollTo({top:s.l.y||0,behavior:'instant'});
         }
       }else return;
     }
-    cx=Math.max(0,dx);if(!raf)raf=requestAnimationFrame(paint);
-    if(e.cancelable)e.preventDefault();
+    cx=Math.max(0,dx);if(s.anim&&!raf)raf=requestAnimationFrame(paint);
+    if(s.anim&&e.cancelable)e.preventDefault();
   },{passive:false});
   const end=cancel=>{
     if(!s)return;const d=s;s=null;if(!d.on)return;
     if(raf){cancelAnimationFrame(raf);raf=0}
     const v=cx/Math.max(1,Date.now()-d.t);
-    const go=!cancel&&(cx>innerWidth*.3||(v>.5&&cx>50));
-    const reset=()=>{pg.style.transition='';pg.style.transform='';pg.style.position='';pg.style.left='';pg.style.right='';pg.style.top='';pg.style.zIndex='';pg.style.background='';pg.style.minHeight=''};
+    const go=!cancel&&(cx>(d.anim?innerWidth*.3:70)||(v>.5&&cx>50));
+    if(!d.anim){if(go)history.back();return}
+    const p=d.pg;
+    const reset=()=>{p.style.transition='';p.style.transform='';p.style.position='';p.style.left='';p.style.right='';p.style.top='';p.style.zIndex='';p.style.background='';p.style.minHeight=''};
     const undo=()=>{
-      if(d.under&&activeTab==='artists'){d.under.classList.remove('active');if(d.from==='home')$('homeBar').hidden=true;window.scrollTo({top:d.sy||0,behavior:'instant'})}
+      if(activeTab===d.tab){
+        d.under.classList.remove('active');
+        $('homeBar').hidden=d.tab!=='home';$('tabRow').hidden=!(d.tab==='home'||d.tab==='artists');
+        window.scrollTo({top:d.sy||0,behavior:'instant'});
+      }
       reset();
     };
     if(go){
-      pg.style.transition='transform .24s cubic-bezier(.32,.72,0,1)';pg.style.transform='translate3d('+innerWidth+'px,0,0)';
+      p.style.transition='transform .24s cubic-bezier(.32,.72,0,1)';p.style.transform='translate3d('+innerWidth+'px,0,0)';
       setTimeout(()=>{history.back();setTimeout(reset,30)},250);
     }else{
-      pg.style.transition='transform .22s cubic-bezier(.32,.72,0,1)';pg.style.transform='';setTimeout(undo,240);
+      p.style.transition='transform .22s cubic-bezier(.32,.72,0,1)';p.style.transform='';setTimeout(undo,240);
     }
   };
   document.addEventListener('touchend',()=>end(false),{passive:true});
