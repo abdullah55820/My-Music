@@ -84,7 +84,7 @@ svg{display:block}
 #avSolid{position:fixed;inset:0;z-index:8798;background:#161618;pointer-events:none}
 #avSolid[hidden]{display:none}
 html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
-.avbg{position:fixed;left:-60px;right:-60px;top:-120px;bottom:-120px;z-index:8799;background-color:#161618;pointer-events:none;background-size:cover;background-position:center;filter:blur(34px) saturate(1.3);-webkit-filter:blur(34px) saturate(1.3);transform:translateZ(0)}
+.avbg{position:fixed;left:-60px;right:-60px;top:-120px;bottom:-120px;clip-path:inset(120px 60px 120px 60px);z-index:8799;background-color:#161618;pointer-events:none;background-size:cover;background-position:center;filter:blur(34px) saturate(1.3);-webkit-filter:blur(34px) saturate(1.3);transform:translateZ(0)}
 .ttl{font-size:17px;font-weight:750;color:var(--muted);padding:0 7px;white-space:nowrap;transition:color .2s}
 .ttl.on{color:var(--text)}
 .tpill{padding:7px 7px}
@@ -931,7 +931,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .avback{display:none}
 :root[data-pstyle=ytm] .avnm{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :root[data-pstyle=ytm] .avnm::before{content:'';flex:none;width:34px;height:34px;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m15 5-7 7 7 7'/></svg>") center/26px no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m15 5-7 7 7 7'/></svg>") center/26px no-repeat}
-:root[data-pstyle=ytm] body.avo #topfade{opacity:0!important;visibility:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
@@ -1835,6 +1834,7 @@ function navGo(tab){
   if(tab===activeTab)return;
   const previousTab=activeTab;
   const previousY=window.scrollY;
+  window.__navFrom=previousTab;window.__navY=previousY;
   /* One browser-history entry per tab transition; restore without a second Back call. */
   pushLayer(()=>{
     if(activeTab!==previousTab)setTab(previousTab);
@@ -5121,7 +5121,18 @@ $('avNm').onclick=()=>{if(document.documentElement.dataset.pstyle==='ytm')avGoBa
     if(!s)return;const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
     if(!s.on){
       if(Math.abs(dy)>12&&Math.abs(dy)>Math.abs(dx)){s=null;return}
-      if(dx>14&&dx>Math.abs(dy)*1.5){s.on=true;pg.style.transition='none'}else return;
+      if(dx>14&&dx>Math.abs(dy)*1.5){
+        s.on=true;pg.style.transition='none';
+        const from=window.__navFrom||'home',under=$(from+'Page');
+        s.sy=window.scrollY;s.from=from;
+        if(under&&from!=='artists'){
+          pg.style.cssText+=';position:fixed;left:0;right:0;top:'+(-s.sy)+'px;z-index:50;background:var(--bg);min-height:100vh';
+          under.classList.add('active');
+          if(from==='home')$('homeBar').hidden=false;
+          window.scrollTo({top:window.__navY||0,behavior:'instant'});
+          s.under=under;
+        }
+      }else return;
     }
     cx=Math.max(0,dx);if(!raf)raf=requestAnimationFrame(paint);
     if(e.cancelable)e.preventDefault();
@@ -5131,12 +5142,16 @@ $('avNm').onclick=()=>{if(document.documentElement.dataset.pstyle==='ytm')avGoBa
     if(raf){cancelAnimationFrame(raf);raf=0}
     const v=cx/Math.max(1,Date.now()-d.t);
     const go=!cancel&&(cx>innerWidth*.3||(v>.5&&cx>50));
-    const reset=()=>{pg.style.transition='';pg.style.transform=''};
+    const reset=()=>{pg.style.transition='';pg.style.transform='';pg.style.position='';pg.style.left='';pg.style.right='';pg.style.top='';pg.style.zIndex='';pg.style.background='';pg.style.minHeight=''};
+    const undo=()=>{
+      if(d.under&&activeTab==='artists'){d.under.classList.remove('active');if(d.from==='home')$('homeBar').hidden=true;window.scrollTo({top:d.sy||0,behavior:'instant'})}
+      reset();
+    };
     if(go){
       pg.style.transition='transform .24s cubic-bezier(.32,.72,0,1)';pg.style.transform='translate3d('+innerWidth+'px,0,0)';
       setTimeout(()=>{history.back();setTimeout(reset,30)},250);
     }else{
-      pg.style.transition='transform .22s cubic-bezier(.32,.72,0,1)';pg.style.transform='';setTimeout(reset,240);
+      pg.style.transition='transform .22s cubic-bezier(.32,.72,0,1)';pg.style.transform='';setTimeout(undo,240);
     }
   };
   document.addEventListener('touchend',()=>end(false),{passive:true});
