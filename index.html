@@ -964,6 +964,10 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .sp .acct .sb{background:var(--bg);box-shadow:none}
 :root[data-pstyle=ytm] .seg{border-radius:10px}
 :root[data-pstyle=ytm] .seg button{border-radius:8px}
+@media (orientation:portrait) and (max-width:767px){
+:root[data-pstyle=ytm] .pbg{display:none}
+:root[data-pstyle=ytm] .pshade{background:linear-gradient(180deg,var(--at,#1a0d0b) 0,var(--ytB,var(--at,#111)) 100%)}
+}
 :root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
@@ -2570,7 +2574,16 @@ function paintTint(col){
   try{if(embgOn()&&EMTOP)col=EMTOP}catch(e){}   /* Studio with own picture: status bar = picture colour */
 
   const st=document.documentElement.style;
-  const tc=auroraTone(col);
+  let tc=auroraTone(col);
+  /* YouTube Music style: one dominant colour of the cover, made deep and dark, nearly flat top to bottom (no blurred photo) */
+  if(S.pstyle==='ytm'&&PMQ.matches){
+    const m=String(col).match(/\d+(\.\d+)?/g);
+    if(m&&m.length>=3){
+      const r=+m[0],g=+m[1],bl=+m[2],L=.299*r+.587*g+.114*bl,sat=x=>Math.max(0,Math.min(255,L+(x-L)*1.1));
+      const dk=k=>'rgb('+[r,g,bl].map(x=>Math.round(sat(x)*k)).join(',')+')';
+      tc=dk(.28);$("player").style.setProperty("--ytB",dk(.17));
+    }
+  }
   st.backgroundImage='none';
   st.backgroundColor=tc;
   setThemeColor(tc);
