@@ -928,6 +928,9 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 
 :root[data-pstyle=ytm] #emSearch{display:flex;width:36px;height:36px;align-items:center;justify-content:center;background:none;color:var(--text);border:0;align-self:center}
 :root[data-pstyle=ytm] #emSearch svg{width:24px;height:24px}
+:root[data-pstyle=ytm] .avback{display:none}
+:root[data-pstyle=ytm] .avnm{display:flex;align-items:center;justify-content:center;gap:4px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+:root[data-pstyle=ytm] .avnm::before{content:'';flex:none;width:34px;height:34px;background:currentColor;-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m15 5-7 7 7 7'/></svg>") center/26px no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'><path d='m15 5-7 7 7 7'/></svg>") center/26px no-repeat}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
@@ -5056,6 +5059,7 @@ function avGoBack(fromX){
   avSlide(innerWidth,fromX?Math.round(260*(1-fromX/innerWidth))+90:280,()=>{if(avOpen)history.back();else avBusy=false});
 }
 $('avBack').onclick=()=>avGoBack(0);
+$('avNm').onclick=()=>{if(document.documentElement.dataset.pstyle==='ytm')avGoBack(0)};
 
 (function(){
   const av=$('av'),bg=$('avBg');
@@ -5067,10 +5071,11 @@ $('avBack').onclick=()=>avGoBack(0);
     if(!avOpen||avBusy||e.touches.length!==1)return;
     const t=e.touches[0];
     /* the very left edge belongs to the system Back gesture (it pops the same history step) */
-    if(t.clientX<24)return;
+    /* the left edge is handled here too (system back gesture is blocked) so the back slide always looks the same */
+    if(t.clientX<24&&e.cancelable)e.preventDefault();
     if(e.target.closest&&e.target.closest(bad))return;
     s={x:t.clientX,y:t.clientY,on:false,t:Date.now()};
-  },{passive:true});
+  },{passive:false});
   av.addEventListener('touchmove',e=>{
     if(!s)return;
     const t=e.touches[0],dx=t.clientX-s.x,dy=t.clientY-s.y;
