@@ -981,6 +981,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] body:not(.fp) #topfade{display:none!important}
 /* album / playlist page: the cover runs under the status bar like on Home (the layer reaches above the screen edge so iPhone paints it there) */
 :root[data-pstyle=ytm] #ymMood{top:calc(-1*env(safe-area-inset-top))}
+:root[data-pstyle=ytm] body.ymo #ymMood{position:absolute;top:0;left:0;right:0;bottom:auto;min-height:100vh;overflow:visible}
+:root[data-pstyle=ytm] body.ymo .page,:root[data-pstyle=ytm] body.ymo #topbar,:root[data-pstyle=ytm] body.ymo #tabRow,:root[data-pstyle=ytm] body.ymo #homeBar{display:none!important}
 :root[data-pstyle=ytm] .ymhero{aspect-ratio:auto;height:calc(100vw + env(safe-area-inset-top))}
 }
 :root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}
@@ -3476,10 +3478,12 @@ function ymClose(){
   ymLayer=false;ymTok++;if(ymIO){ymIO.disconnect();ymIO=null}
   document.querySelectorAll('.ymchip.on').forEach(c=>c.classList.remove('on'));
   if(m.hidden)return;
+  if(document.body.classList.contains('ymo')){const cur=scrollY;document.body.classList.remove('ymo');m.style.position='fixed';m.style.top=(-cur)+'px';m.style.left='0';m.style.right='0';m.style.bottom='0';m.style.overflow='hidden';window.scrollTo(0,ymY)}
   m.style.transition='transform .28s cubic-bezier(.22,1,.36,1)';m.style.transform='translateX(100%)';
-  setTimeout(()=>{if(!ymLayer){m.hidden=true;m.style.transform='';m.style.transition=''}},300);
+  setTimeout(()=>{if(!ymLayer){m.hidden=true;m.style.transform='';m.style.transition='';m.style.position=m.style.top=m.style.left=m.style.right=m.style.bottom=m.style.overflow=''}},300);
 }
-let ymIO=null,ymTok=0,ymLayer=false;
+let ymIO=null,ymTok=0,ymLayer=false,ymY=0;
+const ymDoc=()=>S.pstyle==='ytm'&&PMQ.matches;
 const ymLists=(()=>{try{return LS.get('sf_ym_lists2',{})||{}}catch(e){return{}}})();
 let ymSaveT=0;
 const ymSaveLists=()=>{clearTimeout(ymSaveT);ymSaveT=setTimeout(()=>{try{const ks=Object.keys(ymLists).sort((a,b)=>ymLists[b].t-ymLists[a].t);ks.slice(12).forEach(k=>delete ymLists[k]);LS.set('sf_ym_lists2',ymLists)}catch(e){}},800)};
@@ -3489,6 +3493,7 @@ const YM_SHUF='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" strok
 /* album / playlist screen (YouTube Music style): the status bar takes the colour of the cover's top edge and fades into it, like the artist page */
 let ymTinted=false,ymTintOn=false;
 function ymTintCover(v){
+  return;
   if(S.pstyle!=='ytm'||!PMQ.matches||!v||ymTinted)return;
   ymTinted=true;
   (async()=>{
@@ -3526,6 +3531,8 @@ async function ymOpen(title,q,btn,seed){
   for(let i=0;i<6;i++)sk.append(ymEl('div','ymsr'));
   m.append(bk,hero,tt,mt,ac,box,sk);
   const wasOpen=!m.hidden;
+  m.style.position=m.style.top=m.style.left=m.style.right=m.style.bottom=m.style.overflow='';
+  if(ymDoc()){if(!document.body.classList.contains('ymo'))ymY=scrollY;document.body.classList.add('ymo');window.scrollTo(0,0)}
   m.hidden=false;m.scrollTop=0;
   if(!wasOpen){m.style.transition='none';m.style.transform='translateX(100%)';void m.offsetWidth;m.style.transition='transform .3s cubic-bezier(.22,1,.36,1)';m.style.transform=''}
   else{m.style.transition='';m.style.transform=''}
@@ -3567,7 +3574,7 @@ async function ymOpen(title,q,btn,seed){
     if(done)sk.remove();
     else if(sk.getBoundingClientRect().top<innerHeight+800)more();
   };
-  ymIO=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{root:m,rootMargin:'800px 0px'});
+  ymIO=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{root:ymDoc()?null:m,rootMargin:'800px 0px'});
   ymIO.observe(sk);
   more();
 }
