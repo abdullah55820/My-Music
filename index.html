@@ -4111,8 +4111,8 @@ const next=async()=>{
 
 const getHist=()=>LS.get('sf_history',[]);
 function addHist(v){
-  const h=getHist().filter(x=>x.videoId!==v.videoId);
-  h.unshift({videoId:v.videoId,title:v.title,author:v.author,lengthSeconds:v.lengthSeconds,local:v.local||undefined});
+  const all=getHist(),old=all.find(x=>x.videoId===v.videoId),h=all.filter(x=>x.videoId!==v.videoId);
+  h.unshift({videoId:v.videoId,title:v.title,author:v.author,lengthSeconds:v.lengthSeconds,local:v.local||undefined,videoThumbnails:keepTh(v)||(old&&old.videoThumbnails)||undefined});
   LS.set('sf_history',h.slice(0,50));
   try{buildAgain()}catch(e){}
   try{ymLast()}catch(e){}
@@ -4486,7 +4486,9 @@ pl.addEventListener('dragstart',e=>e.preventDefault());
 
 /* ---------- FAVOURITES ---------- */
 const getLiked=()=>LS.get('sf_liked_songs',[]);
-const slim=v=>({videoId:v.videoId,title:v.title,author:v.author,lengthSeconds:v.lengthSeconds,local:v.local||undefined});
+/* keep the square YouTube Music cover (one small entry) so saved songs don't fall back to the wide video frame */
+const keepTh=v=>{try{const t=(v.videoThumbnails||[]).find(x=>x&&x.url&&!/i\.ytimg\.com\/vi\//.test(x.url));return t?[{quality:'high',url:t.url}]:undefined}catch(e){return undefined}};
+const slim=v=>({videoId:v.videoId,title:v.title,author:v.author,lengthSeconds:v.lengthSeconds,local:v.local||undefined,videoThumbnails:keepTh(v)});
 
 $('likeBtn').addEventListener('click',e=>{
   e.stopPropagation();
