@@ -977,6 +977,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .avr .a{font-size:13.5px;opacity:.65;margin-top:3px}
 :root[data-pstyle=ytm] .ymhero::before{height:calc(env(safe-area-inset-top) + 130px);background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent)}
 }
+@media (orientation:portrait) and (max-width:767px){:root[data-pstyle=ytm] #topfade{display:none!important}}
 :root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
@@ -3060,7 +3061,7 @@ function ytmBuild(){
   let shown=null,loading=false;
   const row=(v,i)=>{
     const r=document.createElement('button');r.type='button';r.className='qr'+(shown&&shown.cur===i?' cur':'');
-    const im=document.createElement('img');im.alt='';im.loading='lazy';im.src=thumbOf(v);
+    const im=document.createElement('img');im.alt='';im.decoding='async';if(i>14)im.loading='lazy';im.src=thumbOf(v);
     const t=document.createElement('b');t.textContent=sName(v)||v.title||'';
     const a=document.createElement('span');a.textContent=v.author||'';
     r.append(im,t,a);
@@ -3091,6 +3092,20 @@ function ytmBuild(){
       if(songs&&songs.length>1&&queue===q0&&idx===i0){songs._keep=1;queue=songs;idx=0;shown={id:cur.videoId,songs,cur:0}}   /* Next / Previous now follow the list on the sheet */
     }finally{loading=false;render();try{const c=queue[idx];if(c&&(!shown||shown.id!==c.videoId)&&!(shown&&shown.songs.some(x=>x.videoId===c.videoId)))setTimeout(()=>window.ytmSong&&window.ytmSong(),300)}catch(e){}}
   }
+  /* the sheet is prepared in the background for every song, so opening it never shows "loading" */
+  let preT=0;
+  window.ytmPre=()=>{
+    if(S.pstyle!=='ytm'||!PMQ.matches)return;
+    clearTimeout(preT);
+    preT=setTimeout(()=>{
+      try{
+        const cur=queue[idx];if(!cur||cur.local||loading)return;
+        if(!shown||shown.songs!==queue)build();
+        else if(list.children.length!==shown.songs.length){shown.cur=idx;render()}
+        else{shown.cur=idx;render(true)}
+      }catch(e){}
+    },350);
+  };
   const setP=p=>{const pl2=$('player');if(pl2)pl2.style.setProperty('--qp',p.toFixed(3))};
   const plr=$('player');
   const openQ=()=>{qp.classList.add('open');plr.classList.add('qo');setP(1);build()};
@@ -3952,6 +3967,7 @@ const warmSeen=new Map();
 function warmNear(){
   try{
     const n=queue.length;if(!n||idx<0)return;
+    try{window.ytmPre&&window.ytmPre()}catch(e){}
     for(let d=-4;d<=6;d++){
       const v=queue[((idx+d)%n+n)%n];if(!v||v.local)continue;
       const u=thumbOf(v);if(!u||warmSeen.has(u))continue;
@@ -4048,7 +4064,8 @@ function closePlayer(){
   resetProg();
 }
 
-function playAt(i,list,deferUI){
+let lastSwT=0,swTimer=0;
+function playAt(i,list,deferUI,lazy){
   if(list)artistPlaybackName=(avOpen&&list===ART.videos&&avA)?avA.n:'';
   let smartFirst=false;
   /* a song tapped in Home / Search plays on its own and is followed by similar songs (same artist + language), not by the next random card */
@@ -4064,13 +4081,23 @@ function playAt(i,list,deferUI){
 
   idx=i;
   /* start the audio FIRST - the screen work below (history, cover, colours) must not delay the sound */
-  if(!v.local){
+  clearTimeout(swTimer);
+  const nowT=Date.now(),rapid=!!lazy&&nowT-lastSwT<1100;
+  if(lazy)lastSwT=nowT;
+  const startAudio=()=>{
     playing=false;
     try{au.pause()}catch(e){}
     msMode(false);
     kickAbort=false;
     if(apiReady){yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});try{yt.playVideo()}catch(e){}kickYT(v.videoId)}
     else{pending=v.videoId;ensureYTApi();makeYT()}
+  };
+  if(!v.local){
+    if(rapid){
+      /* many swipes in a row: the screen follows every swipe at once, the sound starts on the song you stop at */
+      try{if(apiReady)yt.pauseVideo()}catch(e){}
+      swTimer=setTimeout(()=>{if(queue[idx]===v)startAudio()},420);
+    }else startAudio();
   }
   if(smartFirst){const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)}
   const ui=()=>{
@@ -4082,7 +4109,7 @@ function playAt(i,list,deferUI){
     icons();
     setTimeout(()=>addHist(v),150);
   };
-  if(deferUI&&!v.local)setTimeout(ui,60);else ui();
+  if(deferUI&&!v.local&&!rapid)setTimeout(ui,60);else ui();
 
   if(v.local){
     pending=null;
@@ -7262,7 +7289,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     /* the sound starts at once (inside the touch); the heavy screen work for the new song follows after the slide has begun */
     const n=queue.length,tgt=(idx+dir+n)%n;
     quickTitle(queue[tgt]);                                  /* the name changes together with the cover */
-    if(!shuf&&n>1&&queue[tgt]&&!queue[tgt].local&&!(isLiveQ(queue)&&dir>0&&idx>=n-1)&&!(dir>0&&idx>=n-1&&!isLiveQ(queue)))playAt(tgt,null,true);
+    if(!shuf&&n>1&&queue[tgt]&&!queue[tgt].local&&!(isLiveQ(queue)&&dir>0&&idx>=n-1)&&!(dir>0&&idx>=n-1&&!isLiveQ(queue)))playAt(tgt,null,true,true);
     else setTimeout(()=>{dir>0?next():prev()},50);
     tm=setTimeout(cleanup,D*1000+60);
   };
