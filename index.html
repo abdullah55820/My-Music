@@ -964,6 +964,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .sp .acct .sb{background:var(--bg);box-shadow:none}
 :root[data-pstyle=ytm] .seg{border-radius:10px}
 :root[data-pstyle=ytm] .seg button{border-radius:8px}
+:root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
@@ -3948,6 +3949,8 @@ function resetPlayerStyles(keepAnim){
   else flushPlayerStyles();
 }
 
+/* full player open: the page behind must not scroll (its scroll bar showed on the right edge) */
+new MutationObserver(()=>document.documentElement.classList.toggle('fpl',document.body.classList.contains('fp'))).observe(document.body,{attributes:true,attributeFilter:['class']});
 function showFull(){
   flushPlayerStyles();
   mode='full';
