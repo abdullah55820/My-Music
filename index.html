@@ -2962,8 +2962,9 @@ function syncVideo(){
   /* Fit a true 16:9 video in the middle of the left column.
      In landscape it can use the full column width (no 520px cap), same spot as the album art. */
   const land=innerWidth>innerHeight;
-  const vw=R(Math.min(r.width,r.height*16/9,land?9999:520)),vh=R(vw*9/16);
-  const vl=R(r.left+(r.width-vw)/2),vt=R(r.top+(r.height-vh)/2);
+  const full=!land&&!dk&&S.pstyle==='ytm';   /* YT Music UI, phone portrait: the video runs edge to edge */
+  const vw=full?innerWidth:R(Math.min(r.width,r.height*16/9,land?9999:520)),vh=R(vw*9/16);
+  const vl=full?0:R(r.left+(r.width-vw)/2),vt=R(r.top+(r.height-vh)/2);
   box.style.right='auto';box.style.bottom='auto';
   box.style.left=vl+'px';box.style.top=vt+'px';
   box.style.width=vw+'px';box.style.height=vh+'px';
