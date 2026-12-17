@@ -831,7 +831,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .emmenu.open{display:block;position:absolute;right:10px;top:calc(env(safe-area-inset-top) + 56px);z-index:9;min-width:190px;padding:6px;border-radius:12px;background:#212121;box-shadow:0 14px 34px rgba(0,0,0,.55)}
 :root[data-pstyle=ytm] .emmenu button{display:block;width:100%;height:44px;padding:0 14px;text-align:left;font-size:15px;font-weight:500;color:#fff;border-radius:8px}
 :root[data-pstyle=ytm] .emmenu [data-t=shBtn],:root[data-pstyle=ytm] .emmenu [data-t=rpBtn]{display:none}
-:root[data-pstyle=ytm] .pc{padding-top:calc(var(--pcpad) + 92px);padding-bottom:4px}
+:root[data-pstyle=ytm] .pc{padding-top:calc(var(--pcpad) + 92px)}
 :root[data-pstyle=ytm] .ctr{justify-content:space-between;gap:0;padding:0 4px}
 :root[data-pstyle=ytm] .ctr .opt{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;box-shadow:none;color:#fff;padding:0}
 :root[data-pstyle=ytm] .ctr .opt svg{width:24px;height:24px}
@@ -858,8 +858,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .qgrab{padding:10px 0 6px;display:grid;place-items:center}
 :root[data-pstyle=ytm] .qgrab i{width:44px;height:5px;border-radius:3px;background:rgba(255,255,255,.3)}
 :root[data-pstyle=ytm] .qtabs{display:flex;justify-content:space-around;border-bottom:1px solid rgba(255,255,255,.12)}
-:root[data-pstyle=ytm] .pc{transform:translate3d(0,calc(var(--qp,0)*-22px),0) scale(calc(1 - var(--qp,0)*.06));transform-origin:50% 0;opacity:calc(1 - var(--qp,0)*.35);transition:transform .38s cubic-bezier(.22,1,.36,1),opacity .38s ease}
-:root[data-pstyle=ytm] #player.qdrag .pc{transition:none}
 :root[data-pstyle=ytm] .qmsg{padding:30px 16px;text-align:center;color:rgba(255,255,255,.6);font-size:14px}
 :root[data-pstyle=ytm] .qtabs button{flex:1;height:44px;font-size:13px;font-weight:700;letter-spacing:.9px;color:rgba(255,255,255,.55);background:none;border-radius:0;border-bottom:2px solid transparent}
 :root[data-pstyle=ytm] .qtabs button.on{color:#fff;border-bottom-color:#fff}
@@ -886,18 +884,25 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .ytmhandle{transition:opacity .25s ease}
 :root[data-pstyle=ytm] .emtop{padding-top:calc(env(safe-area-inset-top) + 30px);height:calc(env(safe-area-inset-top) + 82px)}
 :root[data-pstyle=ytm] .emmenu.open{top:calc(env(safe-area-inset-top) + 80px)}
-:root[data-pstyle=ytm] .ytmq{height:var(--peek);transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s;border-radius:0;box-shadow:none;background:color-mix(in srgb,var(--at,#222) 28%,#0b0b0b)}
+:root[data-pstyle=ytm] .ytmq{height:var(--peek);transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s .38s;border-radius:0;box-shadow:none;background:rgba(0,0,0,.34)}
 :root[data-pstyle=ytm] .ytmq.open{transition:transform .38s cubic-bezier(.22,1,.36,1),visibility 0s}
 :root[data-pstyle=ytm] .qhead{padding:6px 20px 10px;font-size:22px;font-weight:700;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 :root[data-pstyle=ytm] .ytmq .ql{overscroll-behavior:contain}
 /* ---- queue pulled up = the YouTube Music "queue" layout: full-width cover, title on it, list below ---- */
-:root[data-pstyle=ytm] #player.qo .pc{padding:calc(var(--cvh) - 104px) 24px calc(var(--peek) + 10px);transform:none;opacity:1}
-:root[data-pstyle=ytm] #player.qo .az{left:0;top:0;width:100%;height:var(--cvh)}
-:root[data-pstyle=ytm] #player.qo .az::before{opacity:1}
-:root[data-pstyle=ytm] #player.qo .az .art{border-radius:0;-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 58%,transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 58%,transparent 100%)}
-:root[data-pstyle=ytm] #player.qo .lyr{left:0;width:100%;top:0}
-:root[data-pstyle=ytm] #player.qo .ytmacts{max-height:0;opacity:0;margin-top:-8px;overflow:hidden;pointer-events:none}
-:root[data-pstyle=ytm] #player.qo .ytmhandle{opacity:0;pointer-events:none}
+/* ---- queue: everything (cover, title, seek bar, buttons, sheet) is driven by one number --qp (0 closed .. 1 open), so it all moves together with the finger ---- */
+@property --qp{syntax:'<number>';inherits:true;initial-value:0}
+:root[data-pstyle=ytm] #player{transition:--qp .38s cubic-bezier(.22,1,.36,1)}
+:root[data-pstyle=ytm] #player.qdrag{transition:none}
+:root[data-pstyle=ytm] .pc{transition:none;padding-top:calc((1 - var(--qp))*(env(safe-area-inset-top) + var(--T) + var(--S) + 22px) + var(--qp)*(var(--cvh) - 104px));padding-bottom:calc(var(--qp)*(var(--peek) + 10px))}
+:root[data-pstyle=ytm] .az{transition:none;left:calc((1 - var(--qp))*((100vw - var(--S))/2));top:calc((1 - var(--qp))*(env(safe-area-inset-top) + var(--T)));width:calc(var(--S) + var(--qp)*(100vw - var(--S)));height:calc(var(--S) + var(--qp)*(var(--cvh) - var(--S)))}
+:root[data-pstyle=ytm] .az::before{transition:none;opacity:var(--qp)}
+:root[data-pstyle=ytm] .az .art{transition:none;border-radius:calc((1 - var(--qp))*16px);-webkit-mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 42%*var(--qp)),transparent 100%);mask-image:linear-gradient(to bottom,#000 0,#000 calc(100% - 42%*var(--qp)),transparent 100%)}
+:root[data-pstyle=ytm] .lyr{left:calc(-1*(1 - var(--qp))*(100vw - var(--S))/2);top:calc(-1*(1 - var(--qp))*(env(safe-area-inset-top) + var(--T)))}
+:root[data-pstyle=ytm] .ytmacts{transition:none;max-height:calc((1 - var(--qp))*46px);opacity:calc(1 - var(--qp)*1.6);margin-top:calc(-8px*var(--qp));overflow:hidden}
+:root[data-pstyle=ytm] .ytmhandle{transition:none;opacity:calc(1 - var(--qp)*1.6);position:relative;padding:8px 0 calc(env(safe-area-inset-bottom) + 6px)}
+:root[data-pstyle=ytm] .ytmhandle::before{content:"";position:absolute;left:-24px;right:-24px;top:-14px;height:14px}
+:root[data-pstyle=ytm] #player.qo .ytmhandle{pointer-events:none}
+:root[data-pstyle=ytm] #player.qo .ytmacts{pointer-events:none}
 :root[data-pstyle=ytm] #player.qo .meta h3,:root[data-pstyle=ytm] #player.qo .meta p{text-shadow:0 2px 12px rgba(0,0,0,.6)}
 /* ---- album / playlist / option screen ---- */
 #ymMood{position:fixed;inset:0;z-index:8500;background:var(--bg);color:var(--text);overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:calc(env(safe-area-inset-bottom) + 190px)}
@@ -3064,7 +3069,7 @@ function ytmBuild(){
   }
   const setP=p=>{const pl2=$('player');if(pl2)pl2.style.setProperty('--qp',p.toFixed(3))};
   const plr=$('player');
-  const openQ=()=>{qp.classList.add('open');plr.classList.add('qo');setP(0);build()};
+  const openQ=()=>{qp.classList.add('open');plr.classList.add('qo');setP(1);build()};
   const closeQ=()=>{qp.classList.remove('open');plr.classList.remove('qo');setP(0)};
   /* default = the normal player with "Your Queue" at the bottom.
      Drag it up: the queue rises (stops at 40% of the screen) and the player turns into the YouTube Music queue layout.
