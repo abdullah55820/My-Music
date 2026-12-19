@@ -2,12 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<script>
-/* TEST BUILD 2: resize / orientationchange listeners ignored, media-query change still works */
-(function(){var o=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(t,f,c){if(t==='resize'||t==='orientationchange')return;return o.call(this,t,f,c)}})();
-</script>
 <script>
 /* apply the saved App Design before the first paint, so the app never flashes the Apple design first */
 try{
@@ -989,7 +985,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] body.ymo .page,:root[data-pstyle=ytm] body.ymo #topbar,:root[data-pstyle=ytm] body.ymo #tabRow,:root[data-pstyle=ytm] body.ymo #homeBar{display:none!important}
 :root[data-pstyle=ytm] .ymhero{aspect-ratio:auto;height:calc(100vw + env(safe-area-inset-top))}
 }
-@media (orientation:portrait){:root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}}
+:root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
@@ -1412,7 +1408,9 @@ const deskMQ=matchMedia('(hover:hover) and (pointer:fine)');
 const PMQ=matchMedia('(orientation:portrait) and (max-width:767px)');
 const emOn=()=>S.pstyle==='ember'&&PMQ.matches;
 const ytmOn=()=>S.pstyle==='ytm'&&PMQ.matches; /* YT Music UI (phone, portrait) */
-PMQ.addEventListener&&PMQ.addEventListener('change',()=>{try{apply()}catch(e){}});
+/* rotate: let iPhone show the new size first, redo the layout work a moment later (doing it at once held the screen back ~1 s) */
+let pmqT=0;
+PMQ.addEventListener&&PMQ.addEventListener('change',()=>{clearTimeout(pmqT);pmqT=setTimeout(()=>{try{apply()}catch(e){}},350)});
 const isDesk=()=>deskMQ.matches;
 
 function setThemeColor(col,paintBody=true){
