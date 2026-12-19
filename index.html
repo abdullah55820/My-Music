@@ -2916,19 +2916,6 @@ on('yfs',()=>{
   syncVideo();
   pushLayer(()=>{vidFS=false;syncVideo()});
 });
-/* phone turned sideways while the video is on: go straight to the normal full screen; turned back: leave it */
-let vidAutoFS=false;
-(function(){
-  let t=0;
-  const chk=()=>{
-    if(isDesk())return;
-    const land=innerWidth>innerHeight;
-    if(land&&vidMode&&mode==='full'&&!isLoc()&&idx>=0&&!vidFS){vidAutoFS=true;vidFS=true;syncVideo();pushLayer(()=>{vidFS=false;vidAutoFS=false;syncVideo()})}
-    else if(!land&&vidFS&&vidAutoFS){history.back()}
-  };
-  const go=()=>{clearTimeout(t);t=setTimeout(chk,150)};
-  addEventListener('resize',go);addEventListener('orientationchange',go);
-})();
 function syncVideo(){
   const box=$('yt'),az=$('az');
   const dk=isDesk();
