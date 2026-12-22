@@ -141,6 +141,48 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 #homeGrid,#searchGrid,#libFolders,#libGrid{grid-template-columns:repeat(var(--cols),minmax(0,1fr));width:100%}
 /* desktop: cards keep their size and fill the whole screen width, as many per row as fit */
 @media (hover:hover) and (pointer:fine) and (min-width:768px){.header,.hb,.wrap{max-width:none}#homeGrid,#searchGrid,#libFolders,#libGrid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}}
+/* ===== DESKTOP (mouse + wide screen): every page uses the whole screen ===== */
+@media (hover:hover) and (pointer:fine) and (min-width:768px){
+  .argrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:24px 20px}
+  /* Settings: the sections sit side by side */
+  .sp .spb{max-width:1500px;column-width:460px;column-gap:24px;padding-left:32px;padding-right:32px}
+  .sp .spb>*{break-inside:avoid}
+  .sp .spb>.acct,.sp .spb>#bkSec{column-span:all}
+  /* Album / playlist: a banner on top instead of a huge square */
+  #ymMood .ymhero{aspect-ratio:auto;height:min(42vh,380px)}
+  .ymlist,#ymMood .ymbody{max-width:none}
+  /* Artist page: wider column */
+  #av .avin{max-width:1200px;margin-left:auto;margin-right:auto}
+}
+/* ===== YT MUSIC UI on desktop = YouTube Music web: side bar, top bar, bottom player bar ===== */
+@media (hover:hover) and (pointer:fine) and (min-width:768px){
+  :root[data-pstyle=ytm]{--dkbg:#fff}
+  :root[data-pstyle=ytm][data-theme=dark]{--dkbg:#000}
+  @media (prefers-color-scheme:dark){:root[data-pstyle=ytm]:not([data-theme=light]){--dkbg:#000}}
+  :root[data-pstyle=ytm] body{padding-left:240px;padding-top:64px}
+  :root[data-pstyle=ytm] body.spo #topbar{visibility:visible}
+  :root[data-pstyle=ytm] #topbar{position:fixed;z-index:9100;top:0;left:0;right:0;height:64px;display:flex;align-items:center;background:var(--dkbg);border-bottom:1px solid var(--line)}
+  :root[data-pstyle=ytm] #topbar .header{max-width:none;margin:0;width:100%;padding:0 24px;display:flex;align-items:center;gap:24px}
+  :root[data-pstyle=ytm] #topbar .brand{font-size:22px;min-width:192px;text-shadow:none}
+  :root[data-pstyle=ytm] #dkSearch{display:flex}
+  :root[data-pstyle=ytm] .nav{left:0;right:auto;top:64px;bottom:0;margin:0;width:240px;height:auto;padding:12px;flex-direction:column;gap:2px;border-radius:0;background:var(--dkbg);border:0;border-right:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-start}
+  :root[data-pstyle=ytm] .nb{flex:none;height:48px;flex-direction:row;justify-content:flex-start;gap:20px;padding:0 16px;border-radius:10px;color:var(--text)}
+  :root[data-pstyle=ytm] .nb span{font-size:14px;font-weight:600}
+  :root[data-pstyle=ytm] .nb svg{width:24px;height:24px}
+  :root[data-pstyle=ytm] .nb:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
+  :root[data-pstyle=ytm] .nb.active{background:color-mix(in srgb,var(--text) 12%,transparent);color:var(--text)}
+  :root[data-pstyle=ytm] .mini{left:0;right:0;bottom:0;margin:0;width:100%;height:72px;min-height:72px;padding:0 24px 0 264px;border-radius:0;background:var(--surface);border:0;border-top:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
+  :root[data-pstyle=ytm] .mini:not(.visible){transform:translateY(100%)}
+  :root[data-pstyle=ytm] .wrap{padding-bottom:110px}
+  /* flat cards like YouTube Music */
+  :root[data-pstyle=ytm] .grid .card.g{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
+  :root[data-pstyle=ytm] .grid .card .thumb{border-radius:8px}
+  :root[data-pstyle=ytm] .pill.g,:root[data-pstyle=ytm] .status.g{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  :root[data-pstyle=ytm] #ymMood,:root[data-pstyle=ytm] #av{left:240px;top:64px;padding-bottom:110px}
+  :root[data-pstyle=ytm] .sp{left:240px;top:64px;background:var(--dkbg);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+#dkSearch{display:none;flex:1;max-width:620px;height:42px;align-items:center;gap:12px;padding:0 16px;border-radius:10px;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--muted);font-size:14px;text-align:left}
+#dkSearch svg{width:18px;height:18px;flex:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -16px;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:650;color:var(--muted)}
@@ -1049,7 +1091,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 <div id="bgDim" aria-hidden="true"></div>
 
 <div id="topbar">
-  <header class="header"><div class="brand">SOUND<span>FLOW</span></div></header>
+  <header class="header"><div class="brand">SOUND<span>FLOW</span></div><button id="dkSearch" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>Search songs, albums, artists</button></header>
 </div>
 <div id="tabRow"><div class="hb"><div class="section">
   <span class="pill g tpill"><button class="ttl on" data-go="home" type="button">Home</button></span>
@@ -7326,6 +7368,8 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
 })();
 
 setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
+/* desktop YT Music UI: the search bar at the top opens the Search page */
+(function(){const b=document.getElementById('dkSearch');if(b)b.addEventListener('click',()=>{const n=document.querySelector('.nb[data-tab=search]');if(n)n.click();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},120)})})();
 </script>
 </body>
 </html>
