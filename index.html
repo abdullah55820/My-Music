@@ -1113,7 +1113,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 @media (orientation:portrait) and (max-width:767px){
 :root[data-pstyle=ytm] body:not(.fp) #topfade{display:none!important}
 /* song card: only the flat status-bar strip, no fade going down into the page */
-:root[data-pstyle=ytm] body.fp #topfade{height:env(safe-area-inset-top);background:var(--pt,#161618)}
+:root[data-pstyle=ytm] body.fp #topfade{height:env(safe-area-inset-top)!important;background:var(--ytTop,var(--pt,#161618))!important}
 /* album / playlist page: the cover runs under the status bar like on Home (the layer reaches above the screen edge so iPhone paints it there) */
 :root[data-pstyle=ytm] #ymMood{top:calc(-1*env(safe-area-inset-top))}
 :root[data-pstyle=ytm] body.ymo #ymMood{position:absolute;top:0;left:0;right:0;bottom:auto;min-height:100vh;overflow:visible}
@@ -2734,7 +2734,7 @@ function paintTint(col){
     if(m&&m.length>=3){
       const r=+m[0],g=+m[1],bl=+m[2],L=.299*r+.587*g+.114*bl,sat=x=>Math.max(0,Math.min(255,L+(x-L)*1.1));
       const dk=k=>'rgb('+[r,g,bl].map(x=>Math.round(sat(x)*k)).join(',')+')';
-      tc=dk(.28);$("player").style.setProperty("--ytB",dk(.17));
+      tc=dk(.28);$("player").style.setProperty("--ytB",dk(.17));document.documentElement.style.setProperty('--ytTop',tc);
     }
   }
   st.backgroundImage='none';
