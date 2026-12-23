@@ -7574,24 +7574,26 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 <style>
 #reels{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
 #reels[hidden]{display:none}
-.rlsl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:80px 24px 120px;will-change:transform;backface-visibility:hidden}
-.rlbg{position:absolute;inset:0;background:center/cover no-repeat;opacity:.45;filter:blur(40px);transform:scale(1.25);z-index:-1}
-.rlsl{overflow:hidden;isolation:isolate}
-.rlart{width:min(82vw,52vh,440px);height:min(82vw,52vh,440px);flex:none;background:#222;object-fit:cover;border-radius:18px;pointer-events:none}
-.rlmeta{width:min(82vw,440px);text-align:left}
-.rlmeta b{display:block;font-size:22px;line-height:1.35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rlmeta span{display:block;font-size:15px;opacity:.7;margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.rlb{position:absolute;z-index:2;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}
+.rlsl,#rlVid{position:absolute;inset:0;will-change:transform;pointer-events:none}
+.rlsl{background:#000 center/contain no-repeat}
+#rlVid{display:flex;align-items:center;justify-content:center;opacity:0}
+#rlVid.on{opacity:1}
+#rlVid iframe{width:100%;height:100%;border:0;pointer-events:none}
+#rlVid.tapme{opacity:1;pointer-events:auto}#rlVid.tapme iframe{pointer-events:auto}
+#rlMeta{position:absolute;z-index:2;left:16px;right:80px;bottom:calc(env(safe-area-inset-bottom,0px) + 24px);pointer-events:none;text-shadow:0 1px 4px #000}
+#rlMeta b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:16px;line-height:1.35}
+#rlMeta span{display:block;font-size:14px;opacity:.8;margin-top:4px}
+.rlb{position:absolute;z-index:3;width:48px;height:48px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;cursor:pointer}
 .rlb svg{width:24px;height:24px}
 #rlClose{top:calc(env(safe-area-inset-top,0px) + 14px);left:16px}
-#rlLike{right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+#rlLike{right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 100px)}
 #rlLike.on{color:#ff2d55}#rlLike.on path{fill:currentColor}
-#rlPlay{left:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
-#rlBar{position:absolute;z-index:2;left:0;bottom:env(safe-area-inset-bottom,0px);height:3px;width:100%;background:var(--accent,#0a84ff);transform-origin:left;transform:scaleX(0)}
-#rlMsg{position:absolute;inset:45% 24px auto;text-align:center;opacity:.8}
+#rlPlay{right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 36px)}
+#rlBar{position:absolute;z-index:3;left:0;bottom:env(safe-area-inset-bottom,0px);height:3px;width:100%;background:var(--accent,#0a84ff);transform-origin:left;transform:scaleX(0)}
+#rlMsg{position:absolute;z-index:2;left:24px;right:24px;top:calc(env(safe-area-inset-top,0px) + 76px);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
 </style>
 <div id="reels" hidden role="dialog" aria-modal="true" aria-label="Reels">
-  <div id="rlStage"></div><div id="rlMsg"></div>
+  <div id="rlStage"></div><div id="rlVid"><div id="rlYT"></div></div><div id="rlMsg"></div><div id="rlMeta"><b></b><span></span></div>
   <button class="rlb" id="rlClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
   <button class="rlb" id="rlPlay" type="button" aria-label="Play or pause"></button>
   <button class="rlb" id="rlLike" type="button" aria-label="Favourite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 8.7c0 5.5-8.8 10.2-8.8 10.2S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg></button>
@@ -7599,91 +7601,115 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 </div>
 <script>
 (()=>{
-const box=$('reels'),stage=$('rlStage');
-const NOT_SONG=/\b(juke ?box|non[- ]?stop|mash ?up|all songs|collection|top \d+|shorts?|reels?|vlog|podcast|interview|live stream|comedy|news|whatsapp status)\b/i;
-const R=[],ids=new Set();
-let cur=0,open=false,busy=false,page=0,playT=0,timer=0,animT=0,y0=null,dy=0,t0=0,moving=false,slides=[];
-const isSong=v=>v&&v.videoId&&!v.local&&!ids.has(v.videoId)&&!isMovieClip(v)&&!notForAll(v)&&!NOT_SONG.test(v.title||'')&&(!v.lengthSeconds||(v.lengthSeconds>=90&&v.lengthSeconds<=480));
-const add=list=>list.forEach(v=>{if(isSong(v)){ids.add(v.videoId);R.push(v)}});
+const box=$('reels'),stage=$('rlStage'),vid=$('rlVid');
+const QS=['hindi song status shorts','bangla song status shorts','whatsapp status song','new hindi song shorts','bangla gaan shorts','romantic song status shorts','sad song status bangla','lofi song status'];
+const MUSIC=/song|status|music|lyric|lofi|gaan|gana|গান|স্ট্যাটাস|गान|गीत|स्टेटस/i;
+const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
+const KEY='sf_reels_v1',R=[],ids=new Set();
+let cur=0,open=false,busy=false,turn=Math.floor(Math.random()*QS.length),rp=null,ready=false,shown='',loadT=0,timer=0,y0=null,dy=0,t0=0,moving=false,slides=[];
+const add=list=>list.forEach(v=>{
+  const t=v.title||'',d=v.lengthSeconds;
+  if(v.videoId&&!ids.has(v.videoId)&&d>=5&&d<=61&&MUSIC.test(t)&&!BAD.test(t+' '+(v.author||''))){ids.add(v.videoId);R.push(v)}
+});
 async function more(){
   if(busy||!open)return;
-  busy=true;page++;
-  const res=await Promise.all(['@radio','@top'].map(q=>fetchSongs(q,page,new AbortController())));
+  busy=true;
+  if(!R.length)$('rlMsg').textContent='Loading songs…';
+  const n=turn,pg=1+Math.floor(n/QS.length)%3;turn+=2;
+  const res=await Promise.all([n,n+1].map(i=>fetchSongs(QS[i%QS.length],pg,new AbortController(),true)));
   busy=false;
-  const before=R.length;
-  add(shuffle(res.flatMap(r=>r||[])));
+  const before=R.length,got=shuffle(res.flatMap(r=>r||[]));
+  add(got);
+  if(got.length)LS.set(KEY,R.slice(-40));
   if(!open)return;
-  if(!before&&R.length){render();play()}
-  else if(R.length>before)render();
-  if(!R.length)$('rlMsg').textContent='No songs could be loaded. Check your internet and open Reels again.';
-}
-function slide(i){
-  const v=R[i],d=document.createElement('div');
-  d.className='rlsl';d._off=i-cur;
-  if(!v)return d;
-  const bg=document.createElement('div'),im=document.createElement('img'),m=document.createElement('div'),b=document.createElement('b'),a=document.createElement('span');
-  bg.className='rlbg';im.className='rlart';m.className='rlmeta';im.alt='';
-  fbThumb(im,v.videoId);im.src=thumbOf(v);
-  bg.style.backgroundImage=`url("${thumbOf(v)}")`;
-  b.textContent=sName(v)||v.title||'';a.textContent=v.author||'';
-  m.append(b,a);d.append(bg,im,m);
-  return d;
+  if(R.length>before){render();if(!shown)load()}
+  $('rlMsg').textContent=R.length?'':'No song videos could be loaded. Check your internet and open Reels again.';
 }
 function place(off,anim){
-  slides.forEach(d=>{
-    d.style.transition=anim?'transform .32s cubic-bezier(.22,.8,.24,1)':'none';
-    d.style.transform=`translate3d(0,calc(${d._off*100}% + ${off}px),0)`;
+  [...slides,vid].forEach(d=>{
+    d.style.transition=anim?'transform .3s cubic-bezier(.22,.8,.24,1)':'none';
+    d.style.transform=`translate3d(0,calc(${(d._off||0)*100}% + ${off}px),0)`;
   });
 }
-function liked(){const v=R[cur];$('rlLike').classList.toggle('on',!!v&&getLiked().some(x=>x.videoId===v.videoId))}
+function info(){
+  const v=R[cur];
+  $('rlMeta').firstChild.textContent=v?v.title:'';
+  $('rlMeta').lastChild.textContent=v?v.author:'';
+  $('rlLike').classList.toggle('on',!!v&&getLiked().some(x=>x.videoId===v.videoId));
+}
 function render(){
   if(y0!==null||moving)return;
-  slides=[cur-1,cur,cur+1].map(slide);
+  slides=[-1,0,1].map(o=>{
+    const d=document.createElement('div'),v=R[cur+o];
+    d.className='rlsl';d._off=o;
+    if(v)d.style.backgroundImage=`url("https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg")`;
+    return d;
+  });
   stage.replaceChildren(...slides);
-  place(0,false);liked();
-  $('rlMsg').textContent=R.length?'':'Loading songs…';
+  place(0,false);info();
 }
-function play(){
-  clearTimeout(playT);playT=0;
-  if(!R[cur])return;
-  playAt(cur,R);
+function makeP(){
+  if(rp)return;
+  if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
+  rp=new YT.Player('rlYT',{width:'100%',height:'100%',
+    playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0},
+    events:{
+      onReady:()=>{ready=true;if(open)load()},
+      onStateChange:e=>{
+        if(!open){rp.stopVideo();return}
+        if(e.data===YT.PlayerState.PLAYING){vid.classList.add('on');vid.classList.remove('tapme');$('rlMsg').textContent=''}
+        if(e.data===YT.PlayerState.ENDED)go(1);
+      },
+      onError:()=>{if(open)go(1)}
+    }
+  });
+}
+function load(){
+  const v=R[cur];
+  if(!open||!ready||!v)return;
+  shown=v.videoId;
+  vid.classList.remove('on','tapme');
+  rp.loadVideoById(v.videoId);
+  clearTimeout(loadT);
+  loadT=setTimeout(()=>{
+    if(open&&rp.getPlayerState()!==YT.PlayerState.PLAYING){vid.classList.add('tapme');$('rlMsg').textContent='Tap the video to start'}
+  },3000);
   if(R.length-cur<6)more();
 }
 function go(dir){
   if(moving)return;
   if(!R[cur+dir]){place(0,true);if(dir>0)more();return}
   moving=true;
+  if(ready)rp.pauseVideo();
   place(-dir*box.clientHeight,true);
-  animT=setTimeout(()=>{
-    moving=false;cur+=dir;render();
-    clearTimeout(playT);playT=setTimeout(play,160);
-  },330);
+  setTimeout(()=>{
+    moving=false;cur+=dir;vid.classList.remove('on');render();load();
+  },310);
 }
+const playingNow=()=>ready&&rp.getPlayerState()===YT.PlayerState.PLAYING;
+function flip(){if(ready)playingNow()?rp.pauseVideo():rp.playVideo()}
 function sync(){
-  const q=queue[idx];
-  if(q&&!playT&&!moving&&y0===null&&R[cur]&&q.videoId!==R[cur].videoId){
-    let i=R.findIndex(v=>v.videoId===q.videoId);
-    if(i<0){R.push(q);ids.add(q.videoId);i=R.length-1}
-    cur=i;render();
-  }
-  const d=durT();
-  $('rlBar').style.transform=`scaleX(${d>0?Math.min(1,curT()/d):0})`;
-  $('rlPlay').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor">${playing?PAUSE:PLAY}</svg>`;
+  pauseAny();
+  const d=ready?rp.getDuration()||0:0;
+  $('rlBar').style.transform=`scaleX(${d>0?Math.min(1,rp.getCurrentTime()/d):0})`;
+  $('rlPlay').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor">${playingNow()?PAUSE:PLAY}</svg>`;
 }
 function close(){
-  open=false;box.hidden=true;
-  clearInterval(timer);clearTimeout(animT);moving=false;y0=null;
-  if(playT)play();
+  open=false;box.hidden=true;shown='';
+  clearInterval(timer);clearTimeout(loadT);y0=null;
+  if(ready)rp.stopVideo();
 }
 window.openReels=()=>{
-  R.length=0;ids.clear();cur=0;page=0;open=true;
-  add(shuffle(D.home.videos.slice()));
-  if(!R.length)add(shuffle([...getLiked(),...getHist()]));
+  open=true;cur=0;shown='';R.length=0;ids.clear();
+  add(shuffle(LS.get(KEY,[])));
+  pauseAny();
   box.hidden=false;
-  render();play();
-  timer=setInterval(sync,250);
+  $('rlMsg').textContent='';
+  render();
+  ready?load():makeP();
+  timer=setInterval(sync,300);
   pushLayer(close);
-  if(R.length<10)more();
+  more();
 };
 ['touchstart','touchmove','touchend','click'].forEach(e=>box.addEventListener(e,x=>x.stopPropagation()));
 box.addEventListener('pointerdown',e=>{
@@ -7701,7 +7727,7 @@ function up(e){
   y0=null;
   const d=dy,fast=Math.abs(d)/Math.max(1,performance.now()-t0)>.35;
   if(e.type==='pointerup'&&(Math.abs(d)>60||(fast&&Math.abs(d)>20)))go(d<0?1:-1);
-  else{place(0,true);if(e.type==='pointerup'&&Math.abs(d)<8)toggle()}
+  else{place(0,true);if(e.type==='pointerup'&&Math.abs(d)<8)flip()}
 }
 box.addEventListener('pointerup',up);
 box.addEventListener('pointercancel',up);
@@ -7716,11 +7742,13 @@ addEventListener('keydown',e=>{
   e.preventDefault();go(e.key==='ArrowDown'?1:-1);
 });
 $('rlClose').onclick=()=>history.back();
-$('rlPlay').onclick=()=>toggle();
+$('rlPlay').onclick=flip;
 $('rlLike').onclick=()=>{
-  if(moving||!R[cur])return;
-  if(playT)play();
-  $('likeBtn').click();liked();
+  const v=R[cur];
+  if(!v)return;
+  const l=getLiked(),has=l.some(x=>x.videoId===v.videoId);
+  LS.set('sf_liked_songs',has?l.filter(x=>x.videoId!==v.videoId):[slim(v),...l]);
+  info();
 };
 })();
 </script>
