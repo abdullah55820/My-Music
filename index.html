@@ -361,7 +361,7 @@ body.fp .nav{opacity:0;pointer-events:none}
 body.spo #topbar,body.spo #tabRow,body.spo .page{visibility:hidden}
 body.fp.dragging .nav{opacity:1}
 .player{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 18px);overflow:hidden;overscroll-behavior:none;background:#161618;isolation:isolate;visibility:hidden;pointer-events:none;transform:translateY(100%);transform-origin:50% 100%;will-change:transform;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
-.player.morph{background:transparent!important;transition:none!important}
+.player.morph{background:var(--mbg,#212121)!important;transition:none!important}
 .player.morph .pshade,.player.morph .pbg,.player.morph .embg{opacity:var(--bo,0)}
 .player.morph .emtop,.player.morph .grab,.player.morph .ctr,.player.morph .ytmacts,.player.morph .ytmhandle,.player.morph .wave,.player.morph input.seek,.player.morph .trow,.player.morph .meta .like,.player.morph .ytmq,.player.morph .opts,.player.morph .apk{opacity:var(--mo,0)}
 .player.active{visibility:visible;pointer-events:auto;transform:none;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s}
@@ -4575,6 +4575,8 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
   function mStart(){
     const P=$('player');
     sy=mini.getBoundingClientRect().top;
+    P.style.setProperty('--mbg',getComputedStyle(mini).backgroundColor);
+    if(!$('mdim')){const d=document.createElement('div');d.id='mdim';d.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9998';document.body.appendChild(d)}
     P.classList.add('morph');P.style.visibility='visible';P.style.transform='none';P.style.transition='none';
     pairs=[[$('mThumb'),$('art'),0],[$('mTitle'),$('pTitle'),1],[$('mArtist'),$('pArtist'),1]].map(([f,t,txt])=>{
       const F=f.getBoundingClientRect(),T=t.getBoundingClientRect();
@@ -4592,7 +4594,8 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
       o.t.style.transform='translate('+((o.F.left-o.T.left)*q)+'px,'+((o.F.top-o.T.top)*q)+'px) scale('+sc+')';
     });
     P.style.transition=anim?tr:'none';
-    P.style.setProperty('--mo',String(clamp((p-.3)/.6)));P.style.setProperty('--bo',String(clamp(p*2.5)));
+    const dm=$('mdim');if(dm){dm.style.transition=anim?'opacity .42s ease':'none';dm.style.opacity=String(.6*p)}
+    P.style.setProperty('--mo',String(clamp((p-.3)/.6)));P.style.setProperty('--bo',String(clamp(p*1.6)));
     const r=Math.round(18*(1-p));
     P.style.clipPath='inset('+(sy*(1-p))+'px 0 0 0 round '+r+'px '+r+'px 0 0)';
   }
@@ -4606,7 +4609,8 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
     const P=$('player');
     P.classList.remove('morph');
     ['clipPath','transition','transform'].forEach(k=>P.style[k]='');if(!keepHidden)P.style.visibility='';
-    P.style.removeProperty('--mo');P.style.removeProperty('--bo');
+    P.style.removeProperty('--mo');P.style.removeProperty('--bo');P.style.removeProperty('--mbg');
+    const dm=$('mdim');if(dm)dm.remove();
     pairs.forEach(o=>{o.f.style.opacity='';const [tf,to,tt]=o.prev.split('|');o.t.style.transform=tf;o.t.style.transformOrigin=to;o.t.style.transition=tt});
     pairs=[];
   }
