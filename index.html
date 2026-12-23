@@ -6314,7 +6314,7 @@ function renderLib(){
   $('locAdd').hidden=!loc;
 
   $('libTitle').textContent=fav?'Favourites':hist?'Recently Played':loc?'My Files':pl?pl.name:'Library';
-  $('libStatus').textContent=inner?songs.length+' Songs':(4+PL.length)+' Folders';
+  $('libStatus').textContent=inner?songs.length+' Songs':(5+PL.length)+' Folders';
 
   if(loc&&!qs){
     const shown=songs.length;
@@ -6324,6 +6324,7 @@ function renderLib(){
   if(!inner){
     const F=$('libFolders');
     F.innerHTML='';
+    {const rc=folderCard('Reels',[],()=>openReels(),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l3 5.5M15 3l3 5.5"/><path d="m10 12 5 3-5 3Z" fill="currentColor"/></svg>');rc.querySelector('.artist').textContent='Swipe up for songs';F.appendChild(rc)}
     F.appendChild(folderCard('Favourites',getLiked(),()=>openFolder('fav'),HEART));
     F.appendChild(folderCard('Recently Played',getHist(),()=>openFolder('hist'),CLOCK));
     {const fc=folderCard('Favourite Artists',[],()=>setTab('artists'),HEART);const fa=fc.querySelector('.artist');if(fa)fa.textContent=getFavArt().length+' artists';F.appendChild(fc)}
@@ -7569,6 +7570,159 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
 setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 /* desktop YT Music UI: the search bar at the top opens the Search page */
 (function(){const b=document.getElementById('dkSearch');if(b)b.addEventListener('click',()=>{const n=document.querySelector('.nb[data-tab=search]');if(n)n.click();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},120)})})();
+</script>
+<style>
+#reels{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#reels[hidden]{display:none}
+.rlsl{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:28px;padding:80px 24px 120px;will-change:transform;backface-visibility:hidden}
+.rlbg{position:absolute;inset:0;background:center/cover no-repeat;opacity:.45;filter:blur(40px);transform:scale(1.25);z-index:-1}
+.rlsl{overflow:hidden;isolation:isolate}
+.rlart{width:min(82vw,52vh,440px);height:min(82vw,52vh,440px);flex:none;background:#222;object-fit:cover;border-radius:18px;pointer-events:none}
+.rlmeta{width:min(82vw,440px);text-align:left}
+.rlmeta b{display:block;font-size:22px;line-height:1.35;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rlmeta span{display:block;font-size:15px;opacity:.7;margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rlb{position:absolute;z-index:2;width:48px;height:48px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;cursor:pointer}
+.rlb svg{width:24px;height:24px}
+#rlClose{top:calc(env(safe-area-inset-top,0px) + 14px);left:16px}
+#rlLike{right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+#rlLike.on{color:#ff2d55}#rlLike.on path{fill:currentColor}
+#rlPlay{left:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 40px)}
+#rlBar{position:absolute;z-index:2;left:0;bottom:env(safe-area-inset-bottom,0px);height:3px;width:100%;background:var(--accent,#0a84ff);transform-origin:left;transform:scaleX(0)}
+#rlMsg{position:absolute;inset:45% 24px auto;text-align:center;opacity:.8}
+</style>
+<div id="reels" hidden role="dialog" aria-modal="true" aria-label="Reels">
+  <div id="rlStage"></div><div id="rlMsg"></div>
+  <button class="rlb" id="rlClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+  <button class="rlb" id="rlPlay" type="button" aria-label="Play or pause"></button>
+  <button class="rlb" id="rlLike" type="button" aria-label="Favourite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 8.7c0 5.5-8.8 10.2-8.8 10.2S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg></button>
+  <div id="rlBar"></div>
+</div>
+<script>
+(()=>{
+const box=$('reels'),stage=$('rlStage');
+const NOT_SONG=/\b(juke ?box|non[- ]?stop|mash ?up|all songs|collection|top \d+|shorts?|reels?|vlog|podcast|interview|live stream|comedy|news|whatsapp status)\b/i;
+const R=[],ids=new Set();
+let cur=0,open=false,busy=false,page=0,playT=0,timer=0,animT=0,y0=null,dy=0,t0=0,moving=false,slides=[];
+const isSong=v=>v&&v.videoId&&!v.local&&!ids.has(v.videoId)&&!isMovieClip(v)&&!notForAll(v)&&!NOT_SONG.test(v.title||'')&&(!v.lengthSeconds||(v.lengthSeconds>=90&&v.lengthSeconds<=480));
+const add=list=>list.forEach(v=>{if(isSong(v)){ids.add(v.videoId);R.push(v)}});
+async function more(){
+  if(busy||!open)return;
+  busy=true;page++;
+  const res=await Promise.all(['@radio','@top'].map(q=>fetchSongs(q,page,new AbortController())));
+  busy=false;
+  const before=R.length;
+  add(shuffle(res.flatMap(r=>r||[])));
+  if(!open)return;
+  if(!before&&R.length){render();play()}
+  else if(R.length>before)render();
+  if(!R.length)$('rlMsg').textContent='No songs could be loaded. Check your internet and open Reels again.';
+}
+function slide(i){
+  const v=R[i],d=document.createElement('div');
+  d.className='rlsl';d._off=i-cur;
+  if(!v)return d;
+  const bg=document.createElement('div'),im=document.createElement('img'),m=document.createElement('div'),b=document.createElement('b'),a=document.createElement('span');
+  bg.className='rlbg';im.className='rlart';m.className='rlmeta';im.alt='';
+  fbThumb(im,v.videoId);im.src=thumbOf(v);
+  bg.style.backgroundImage=`url("${thumbOf(v)}")`;
+  b.textContent=sName(v)||v.title||'';a.textContent=v.author||'';
+  m.append(b,a);d.append(bg,im,m);
+  return d;
+}
+function place(off,anim){
+  slides.forEach(d=>{
+    d.style.transition=anim?'transform .32s cubic-bezier(.22,.8,.24,1)':'none';
+    d.style.transform=`translate3d(0,calc(${d._off*100}% + ${off}px),0)`;
+  });
+}
+function liked(){const v=R[cur];$('rlLike').classList.toggle('on',!!v&&getLiked().some(x=>x.videoId===v.videoId))}
+function render(){
+  if(y0!==null||moving)return;
+  slides=[cur-1,cur,cur+1].map(slide);
+  stage.replaceChildren(...slides);
+  place(0,false);liked();
+  $('rlMsg').textContent=R.length?'':'Loading songs…';
+}
+function play(){
+  clearTimeout(playT);playT=0;
+  if(!R[cur])return;
+  playAt(cur,R);
+  if(R.length-cur<6)more();
+}
+function go(dir){
+  if(moving)return;
+  if(!R[cur+dir]){place(0,true);if(dir>0)more();return}
+  moving=true;
+  place(-dir*box.clientHeight,true);
+  animT=setTimeout(()=>{
+    moving=false;cur+=dir;render();
+    clearTimeout(playT);playT=setTimeout(play,160);
+  },330);
+}
+function sync(){
+  const q=queue[idx];
+  if(q&&!playT&&!moving&&y0===null&&R[cur]&&q.videoId!==R[cur].videoId){
+    let i=R.findIndex(v=>v.videoId===q.videoId);
+    if(i<0){R.push(q);ids.add(q.videoId);i=R.length-1}
+    cur=i;render();
+  }
+  const d=durT();
+  $('rlBar').style.transform=`scaleX(${d>0?Math.min(1,curT()/d):0})`;
+  $('rlPlay').innerHTML=`<svg viewBox="0 0 24 24" fill="currentColor">${playing?PAUSE:PLAY}</svg>`;
+}
+function close(){
+  open=false;box.hidden=true;
+  clearInterval(timer);clearTimeout(animT);moving=false;y0=null;
+  if(playT)play();
+}
+window.openReels=()=>{
+  R.length=0;ids.clear();cur=0;page=0;open=true;
+  add(shuffle(D.home.videos.slice()));
+  if(!R.length)add(shuffle([...getLiked(),...getHist()]));
+  box.hidden=false;
+  render();play();
+  timer=setInterval(sync,250);
+  pushLayer(close);
+  if(R.length<10)more();
+};
+['touchstart','touchmove','touchend','click'].forEach(e=>box.addEventListener(e,x=>x.stopPropagation()));
+box.addEventListener('pointerdown',e=>{
+  if(moving||e.target.closest('button'))return;
+  y0=e.clientY;dy=0;t0=performance.now();
+  box.setPointerCapture(e.pointerId);
+});
+box.addEventListener('pointermove',e=>{
+  if(y0===null)return;
+  dy=e.clientY-y0;
+  place(R[cur+(dy<0?1:-1)]?dy:dy*.25,false);
+});
+function up(e){
+  if(y0===null)return;
+  y0=null;
+  const d=dy,fast=Math.abs(d)/Math.max(1,performance.now()-t0)>.35;
+  if(e.type==='pointerup'&&(Math.abs(d)>60||(fast&&Math.abs(d)>20)))go(d<0?1:-1);
+  else{place(0,true);if(e.type==='pointerup'&&Math.abs(d)<8)toggle()}
+}
+box.addEventListener('pointerup',up);
+box.addEventListener('pointercancel',up);
+let wheelAt=0;
+box.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const n=Date.now(),idle=n-wheelAt>220;wheelAt=n;
+  if(idle&&Math.abs(e.deltaY)>8)go(e.deltaY>0?1:-1);
+},{passive:false});
+addEventListener('keydown',e=>{
+  if(!open||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+  e.preventDefault();go(e.key==='ArrowDown'?1:-1);
+});
+$('rlClose').onclick=()=>history.back();
+$('rlPlay').onclick=()=>toggle();
+$('rlLike').onclick=()=>{
+  if(moving||!R[cur])return;
+  if(playT)play();
+  $('likeBtn').click();liked();
+};
+})();
 </script>
 </body>
 </html>
