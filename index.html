@@ -4600,14 +4600,39 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
     const P=$('player');
     mSet(open?1:0,true);
     if(open){try{showFull()}catch(e){}}
-    setTimeout(()=>{
-      P.classList.remove('morph');
-      ['clipPath','transition','transform','visibility'].forEach(k=>P.style[k]='');
-      P.style.removeProperty('--mo');P.style.removeProperty('--bo');
-      pairs.forEach(o=>{o.f.style.opacity='';const [tf,to,tt]=o.prev.split('|');o.t.style.transform=tf;o.t.style.transformOrigin=to;o.t.style.transition=tt});
-      pairs=[];
-    },450);
+    setTimeout(mClean,450);
   }
+  function mClean(keepHidden){
+    const P=$('player');
+    P.classList.remove('morph');
+    ['clipPath','transition','transform'].forEach(k=>P.style[k]='');if(!keepHidden)P.style.visibility='';
+    P.style.removeProperty('--mo');P.style.removeProperty('--bo');
+    pairs.forEach(o=>{o.f.style.opacity='';const [tf,to,tt]=o.prev.split('|');o.t.style.transform=tf;o.t.style.transformOrigin=to;o.t.style.transition=tt});
+    pairs=[];
+  }
+  /* minimise by dragging down: the big cover / title / artist shrink back into the mini player bar */
+  function rStart(){
+    mini.style.transition='none';mini.classList.add('visible');void mini.offsetWidth;
+    mStart();mSet(1);
+  }
+  function rMove(d){mSet(1-clamp(d/(sy*.85)))}
+  function rEnd(close){
+    const P=$('player');
+    if(close){
+      mSet(0,true);
+      setTimeout(()=>{
+        P.style.transition='none';P.style.visibility='hidden';
+        mClean(true);
+        try{history.back()}catch(e){}
+        mini.style.transition='';
+        setTimeout(()=>{P.style.visibility='';P.style.transition=''},700);
+      },440);
+    }else{
+      mSet(1,true);
+      setTimeout(()=>{mClean();mini.style.transition='none';mini.classList.remove('visible');void mini.offsetWidth;mini.style.transition=''},440);
+    }
+  }
+  window.__mm={rs:rStart,rm:rMove,re:rEnd};
   /* YouTube Music style: the bar stays still, the next / previous song (cover + title) is pushed in by the finger from the side */
   function ghost(dir){
     if(gd===dir&&gh)return;
@@ -4730,10 +4755,11 @@ pl.addEventListener('touchmove',e=>{
   if(!drag){
     if(dy>8&&dy>Math.abs(dx)){
       drag=true;
-      dragBegin();
+      if(PMQ.matches&&window.__mm){window.__rm=1;__mm.rs()}else dragBegin();
     }else return;
   }
 
+  if(window.__rm){__mm.rm(Math.max(0,dy));return}
   dragTo(Math.max(0,dy));
 },{passive:false});
 
@@ -4746,7 +4772,9 @@ function endDrag(e){
   const dy=e.changedTouches[0].clientY-ty;
   const v=dy/Math.max(1,Date.now()-tt);
 
-  dragEnd(mode==='full'&&(dy>120||(v>.6&&dy>40)));
+  const cl=mode==='full'&&(dy>120||(v>.6&&dy>40));
+  if(window.__rm){window.__rm=0;__mm.re(cl);return}
+  dragEnd(cl);
 }
 
 pl.addEventListener('touchend',endDrag,{passive:true});
