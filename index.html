@@ -930,7 +930,9 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 /* mini player: full-width bar right above the bottom bar */
 :root[data-pstyle=ytm] .mini.g{left:0;right:0;margin:0;width:100%;bottom:calc(60px + env(safe-area-inset-bottom));min-height:58px;padding:6px 8px 6px 10px;border-radius:0;background:var(--surface-2);border:0;border-bottom:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] .mini img{width:44px;height:44px;border-radius:4px}
-:root[data-pstyle=ytm] .mini .mc{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
+:root[data-pstyle=ytm] .mini .mc{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;width:52px;height:56px}
+:root[data-pstyle=ytm] .mini .mc svg{width:32px;height:32px}
+.mini{touch-action:none}
 /* full player */
 :root[data-pstyle=ytm] .art{border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
 :root[data-pstyle=ytm] .ctr .cb{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -4582,7 +4584,7 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
     art0={t:A.style.transform,o:A.style.transformOrigin,tr:A.style.transition};
     A.style.transition='none';A.style.transform='';A.style.transformOrigin='0 0';
     F0=mt.getBoundingClientRect();T0=A.getBoundingClientRect();
-    mt.style.opacity='0';mini.style.zIndex='10000';const nv=document.querySelector('.nav');if(nv)nv.style.zIndex='10001';
+    mini.style.zIndex='10000';const nv=document.querySelector('.nav');if(nv)nv.style.zIndex='10001';
     mSet(0);
   }
   function mSet(p,anim){
@@ -4593,6 +4595,7 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
     P.style.transition=tr;P.style.transform='translate3d(0,'+Y+'px,0)';
     const r=Math.round(18*(1-p));P.style.borderRadius=r+'px '+r+'px 0 0';
     mini.style.transition=tr;mini.style.transform='translate3d(0,'+(-sy*p)+'px,0)';mini.style.opacity=String(1-clamp(p*3));
+    $('mThumb').style.opacity=String(1-clamp(p*6));
     const nv=document.querySelector('.nav');if(nv){nv.style.transition=anim?'opacity .3s ease':'none';nv.style.opacity=String(1-clamp(p*2.5))}
     const dm=$('mdim');if(dm){dm.style.transition=anim?'opacity .42s ease':'none';dm.style.opacity=String(.6*p)}
     P.style.setProperty('--mo',String(clamp((p-.25)/.6)));P.style.setProperty('--bo',String(clamp(p*1.6)));
