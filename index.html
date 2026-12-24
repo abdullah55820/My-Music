@@ -6330,6 +6330,7 @@ function renderLib(){
     const F=$('libFolders');
     F.innerHTML='';
     {const rc=folderCard('Reels',[],()=>openReels(),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l3 5.5M15 3l3 5.5"/><path d="m10 12 5 3-5 3Z" fill="currentColor"/></svg>');rc.querySelector('.artist').textContent='Swipe up for songs';F.appendChild(rc)}
+    {const ic=folderCard('Instagram Reels',[],()=>openIG(),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l3 5.5M15 3l3 5.5"/><path d="m10 12 5 3-5 3Z" fill="currentColor"/></svg>');ic.querySelector('.artist').textContent='Indian · Bangla · Kerala songs';F.appendChild(ic)}
     F.appendChild(folderCard('Favourites',getLiked(),()=>openFolder('fav'),HEART));
     F.appendChild(folderCard('Recently Played',getHist(),()=>openFolder('hist'),CLOCK));
     {const fc=folderCard('Favourite Artists',[],()=>setTab('artists'),HEART);const fa=fc.querySelector('.artist');if(fa)fa.textContent=getFavArt().length+' artists';F.appendChild(fc)}
@@ -7764,6 +7765,103 @@ $('rlLike').onclick=()=>{
   LS.set('sf_liked_songs',has?l.filter(x=>x.videoId!==v.videoId):[slim(v),...l]);
   info();
 };
+})();
+</script>
+<style>
+#igr{position:fixed;inset:0;z-index:9500;background:#000;color:#fff}
+#igr[hidden]{display:none}
+#igrFeed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.igs{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:#000 center/contain no-repeat;display:flex;align-items:center;justify-content:center}
+.igs video{width:100%;height:100%;object-fit:contain;background:#000}
+.igs .igm{position:absolute;left:16px;right:20px;bottom:calc(env(safe-area-inset-bottom,0px) + 26px);text-shadow:0 1px 4px #000;pointer-events:none}
+.igs .igm b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:15px;line-height:1.35}
+.igs .igm span{display:block;font-size:13px;opacity:.8;margin-top:3px}
+.igs .igl{position:absolute;inset:0;display:grid;place-items:center;font-size:14px;opacity:.7;pointer-events:none}
+#igrClose{position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 14px);left:16px;width:44px;height:44px;border:0;border-radius:50%;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center}
+#igrClose svg{width:22px;height:22px}
+#igrMsg{position:absolute;z-index:2;left:24px;right:24px;top:calc(env(safe-area-inset-top,0px) + 76px);text-align:center;text-shadow:0 1px 4px #000;pointer-events:none}
+</style>
+<div id="igr" hidden role="dialog" aria-modal="true" aria-label="Instagram Reels">
+  <div id="igrFeed"></div><div id="igrMsg"></div>
+  <button id="igrClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+</div>
+<script>
+(()=>{
+const box=$('igr'),feed=$('igrFeed'),msg=$('igrMsg');
+let open=false,turn=Math.floor(Math.random()*1000),busy=false,seen=new Set(),cur=null,io=null,muted=false,obs=null;
+const info={};
+function slide(code){
+  const d=document.createElement('div');d.className='igs';d.dataset.id=code;
+  d.innerHTML='<div class="igl">Loading…</div><div class="igm"><b></b><span></span></div>';
+  feed.appendChild(d);io.observe(d);return d;
+}
+async function media(code){
+  if(info[code])return info[code];
+  try{
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+    const r=await fetch('/api/igreels?id='+encodeURIComponent(code),{signal:ac.signal});clearTimeout(t);
+    const j=await r.json();
+    info[code]=j&&j.url?j:{error:(j&&j.error)||'failed'};
+  }catch(e){info[code]={error:'failed'}}
+  return info[code];
+}
+async function fill(d){
+  if(d._f)return;d._f=1;
+  const m=await media(d.dataset.id);
+  if(!open)return;
+  if(m.error){d.querySelector('.igl').textContent='Could not load this reel';d._bad=1;if(d===cur)next(d);return}
+  d.querySelector('.igl').remove();
+  d.querySelector('b').textContent=m.title||'';d.querySelector('span').textContent=m.author||'';
+  const v=document.createElement('video');
+  v.playsInline=true;v.loop=true;v.preload='auto';v.setAttribute('playsinline','');v.setAttribute('referrerpolicy','no-referrer');
+  v.muted=muted;if(m.thumb)v.poster=m.thumb;v.src=m.url;
+  v.addEventListener('click',()=>{if(v.paused)v.play().catch(()=>{});else v.pause()});
+  v.addEventListener('error',()=>{d._bad=1;if(d===cur)next(d)});
+  d.insertBefore(v,d.firstChild);
+  if(d===cur)play(d);
+}
+function play(d){
+  const v=d.querySelector('video');if(!v)return;
+  v.muted=muted;
+  const pr=v.play();
+  if(pr&&pr.catch)pr.catch(()=>{muted=true;v.muted=true;v.play().catch(()=>{});msg.textContent='Tap the video for sound';setTimeout(()=>{msg.textContent=''},2500)});
+}
+function next(d){const n=d.nextElementSibling;if(n)n.scrollIntoView({behavior:'smooth'})}
+async function more(){
+  if(busy||!open)return;busy=true;
+  if(!feed.children.length)msg.textContent='Loading Instagram reels…';
+  try{
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),25000);
+    const r=await fetch('/api/igreels?n='+(Date.now()%100000+turn),{signal:ac.signal});clearTimeout(t);turn+=3;
+    const j=await r.json();
+    (j.ids||[]).forEach(c=>{if(!seen.has(c)){seen.add(c);slide(c)}});
+    if(!feed.children.length)msg.textContent=j.error?('Instagram: '+j.error):('No reels could be loaded.'+((j.errors&&j.errors[0])?' '+j.errors[0]:''));
+    else msg.textContent='';
+  }catch(e){if(!feed.children.length)msg.textContent='Could not reach the server.'}
+  busy=false;
+}
+function close(){
+  open=false;box.hidden=true;
+  feed.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load()});
+  feed.innerHTML='';seen=new Set();cur=null;if(io)io.disconnect();
+}
+window.openIG=()=>{
+  open=true;box.hidden=false;feed.innerHTML='';msg.textContent='';seen=new Set();muted=false;
+  try{pauseAny()}catch(e){}
+  io=new IntersectionObserver(es=>{
+    es.forEach(e=>{
+      const d=e.target;
+      if(e.isIntersecting&&e.intersectionRatio>=.6){
+        cur=d;fill(d).then(()=>{if(cur===d)play(d)});
+        let n=d.nextElementSibling,k=0;while(n&&k<2){fill(n);n=n.nextElementSibling;k++}
+        if(!d.nextElementSibling||!d.nextElementSibling.nextElementSibling)more();
+      }else{const v=d.querySelector('video');if(v)v.pause()}
+    });
+  },{root:feed,threshold:[.6]});
+  pushLayer(close);
+  more();
+};
+$('igrClose').onclick=()=>history.back();
 })();
 </script>
 </body>
