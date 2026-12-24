@@ -172,6 +172,31 @@ class handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         params = parse_qs(urlparse(self.path).query)
+        if (params.get("diag") or [""])[0]:
+            sid = os.environ.get("IG_SESSIONID", "").strip()
+            out = {"has_sid": bool(sid)}
+            tests = {
+                "home": "https://www.instagram.com/",
+                "me": "https://www.instagram.com/api/v1/accounts/current_user/?edit=true",
+                "explore": "https://www.instagram.com/api/v1/discover/web/explore_grid/",
+                "tag_page": "https://www.instagram.com/explore/tags/banglasong/",
+            }
+            for k, u in tests.items():
+                try:
+                    req = urllib.request.Request(u, headers={
+                        "User-Agent": UA, "X-IG-App-ID": "936619743392459",
+                        "Cookie": "sessionid=%s; csrftoken=csrf" % sid})
+                    with urllib.request.urlopen(req, timeout=9) as r:
+                        out[k] = "%s %s" % (r.status, r.read(120).decode("utf-8", "replace").replace("\n", " "))
+                except Exception as e:
+                    body = ""
+                    try:
+                        body = e.read(120).decode("utf-8", "replace").replace("\n", " ")
+                    except Exception:
+                        pass
+                    out[k] = "ERR %s %s" % (str(e)[:60], body)
+            json_response(self, 200, out)
+            return
         cf = cookie_file()
         if not cf:
             json_response(self, 200, {"error": "IG_SESSIONID is not set"})
