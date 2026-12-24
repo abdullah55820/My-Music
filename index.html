@@ -6327,6 +6327,7 @@ function renderLib(){
     F.appendChild(folderCard('Favourites',getLiked(),()=>openFolder('fav'),HEART));
     F.appendChild(folderCard('Recently Played',getHist(),()=>openFolder('hist'),CLOCK));
     {const fc=folderCard('Favourite Artists',[],()=>setTab('artists'),HEART);const fa=fc.querySelector('.artist');if(fa)fa.textContent=getFavArt().length+' artists';F.appendChild(fc)}
+    {const rc=folderCard('Reels',[],()=>openReels(),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l3 5.5M15 3l3 5.5"/><path d="m10 12 5 3-5 3Z" fill="currentColor"/></svg>');rc.querySelector('.artist').textContent='Swipe up for songs';F.appendChild(rc)}
     F.appendChild(folderCard('My Files',getLoc(),()=>openFolder('loc'),FILEI));
     PL.forEach(x=>F.appendChild(folderCard(x.name,x.songs,()=>openFolder('pl:'+x.id),LISTI)));
     return;
@@ -7569,6 +7570,119 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
 setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 /* desktop YT Music UI: the search bar at the top opens the Search page */
 (function(){const b=document.getElementById('dkSearch');if(b)b.addEventListener('click',()=>{const n=document.querySelector('.nb[data-tab=search]');if(n)n.click();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},120)})})();
+</script>
+<style>
+#rl{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;font-family:inherit}
+#rl[hidden]{display:none}
+#rlFeed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#rlFeed::-webkit-scrollbar{display:none}
+.rls{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
+.rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
+.rls iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+.rls .tap{position:absolute;inset:0;z-index:2}
+.rls .cap{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:90px 76px calc(env(safe-area-inset-bottom,0px) + 26px) 18px;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
+.rls .cap b{display:block;font-size:15px;margin-bottom:6px;opacity:.95}
+.rls .cap p{margin:0;font-size:14px;line-height:1.35;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rls .pp{position:absolute;z-index:3;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;pointer-events:none}
+.rls.paused .pp{display:flex}
+#rlTop{position:absolute;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;pointer-events:none}
+#rlTop>*{pointer-events:auto}
+#rlTop h2{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
+.rlbtn{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.rlbtn svg{width:22px;height:22px}
+#rlSide{position:absolute;z-index:5;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;gap:14px}
+#rlSnd.on .off{display:none}#rlSnd:not(.on) .on{display:none}
+#rlBar{position:absolute;z-index:5;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}
+#rlBar i{display:block;height:100%;width:0;background:#fff}
+#rlMsg2{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;font-size:15px;opacity:.85;pointer-events:none}
+@media(min-width:768px){.rls{max-width:460px;margin:0 auto}#rlFeed{background:#000}#rlSide{right:calc(50% - 230px + 12px)}}
+</style>
+<div id="rl" hidden role="dialog" aria-modal="true" aria-label="Reels">
+  <div id="rlFeed"></div>
+  <div id="rlTop"><button class="rlbtn" id="rlX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button><h2>Reels</h2><span style="width:42px"></span></div>
+  <div id="rlSide"><button class="rlbtn" id="rlSnd" aria-label="Sound"><svg class="on" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4Zm11.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7Z"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="m17 9 5 6m0-6-5 6"/></svg></button></div>
+  <div id="rlMsg2"></div>
+  <div id="rlBar"><i></i></div>
+</div>
+<script>
+(()=>{
+const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),snd=document.getElementById('rlSnd');
+let R=[],ids=new Set(),cur=-1,busy=false,open=false,playing=false,wantSound=true,fr=null,watch=0,turn=Math.floor(Math.random()*1000);
+const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const send=c=>{try{fr&&fr.contentWindow.postMessage(c,'*')}catch(e){}};
+async function more(){
+  if(busy)return;busy=true;
+  if(!R.length)msg.textContent='Loading…';
+  try{
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
+    const r=await fetch('/api/dm?n='+(Date.now()%100000+turn++),{signal:ac.signal});clearTimeout(t);
+    const j=await r.json();
+    (j.items||[]).forEach(v=>{if(ids.has(v.videoId))return;ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)});
+  }catch(e){}
+  busy=false;
+  msg.textContent=R.length?'':'Could not load reels. Check internet and try again.';
+  if(open&&cur<0&&R.length)setCur(0);
+}
+function addSlide(v,i){
+  const d=document.createElement('div');d.className='rls';d.dataset.i=i;
+  d.innerHTML=`<div class="bg" style="background-image:url('${esc(v.thumb)}')"></div><div class="fr"><img class="th" src="${esc(v.thumb)}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
+  d.querySelector('.tap').onclick=()=>{if(i!==cur)return;if(playing){send('pause');playing=false;d.classList.add('paused')}else{send('play');d.classList.remove('paused')}};
+  feed.appendChild(d);
+}
+function setCur(i){
+  if(i===cur||!R[i])return;
+  cur=i;playing=false;clearTimeout(watch);bar.style.width='0';
+  const d=feed.children[i];
+  if(fr){fr.remove();fr=null}
+  document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
+  start(d,R[i],wantSound);
+  if(R.length-i<6)more();
+}
+function start(d,v,sound){
+  if(fr){fr.remove();fr=null}
+  fr=document.createElement('iframe');
+  fr.setAttribute('allow','autoplay; fullscreen');fr.setAttribute('playsinline','');
+  fr.src=`https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&controls=0&mute=${sound?0:1}&loop=0&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm`;
+  d.querySelector('.fr').appendChild(fr);
+  const idx=cur;
+  watch=setTimeout(()=>{
+    if(!open||playing||cur!==idx)return;
+    if(sound){wantSound=false;snd.classList.remove('on');start(d,v,false)}
+    else{msg.textContent='';d.classList.add('paused')}
+  },3500);
+}
+addEventListener('message',e=>{
+  if(!open||!/dailymotion\.com$/.test(String(e.origin)))return;
+  const q=String(e.data||'');
+  if(/event=(playing|start|play|timeupdate|progress)\b/.test(q)){
+    playing=true;clearTimeout(watch);
+    const d=feed.children[cur];if(d){d.classList.remove('paused');const th=d.querySelector('img.th');if(th)th.style.visibility='hidden'}
+    const m=q.match(/time=([\d.]+)/),dm=q.match(/duration=([\d.]+)/);
+    if(m&&dm&&+dm[1])bar.style.width=Math.min(100,m[1]/dm[1]*100)+'%';
+  }
+  if(/event=(video_end|end)\b/.test(q)){const n=feed.children[cur+1];if(n)n.scrollIntoView({behavior:'smooth'})}
+});
+let st=0;
+feed.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{setCur(Math.round(feed.scrollTop/feed.clientHeight))},120)},{passive:true});
+snd.onclick=()=>{
+  wantSound=!wantSound;snd.classList.toggle('on',wantSound);
+  send(wantSound?'muted=false':'muted=true');send(wantSound?'volume=1':'volume=0');
+};
+function close(){
+  open=false;rl.hidden=true;clearTimeout(watch);if(fr){fr.remove();fr=null}
+  feed.innerHTML='';R=[];ids=new Set();cur=-1;document.body.style.overflow='';
+}
+document.getElementById('rlX').onclick=close;
+addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
+window.openReels=()=>{
+  try{pauseAny()}catch(e){}
+  open=true;rl.hidden=false;document.body.style.overflow='hidden';
+  wantSound=true;snd.classList.add('on');
+  more();
+};
+})();
 </script>
 </body>
 </html>
