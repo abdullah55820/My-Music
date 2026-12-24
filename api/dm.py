@@ -10,7 +10,7 @@ QUERIES = [
     "hindi song", "bollywood song", "hindi romantic song", "hindi sad song", "arijit singh song",
     "punjabi song", "song status", "lofi song", "bengali song status", "bollywood status",
 ]
-FIELDS = "id,title,duration,owner.screenname,thumbnail_480_url,aspect_ratio"
+FIELDS = "id,title,duration,owner.screenname,thumbnail_480_url,aspect_ratio,allow_embed"
 UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
 
 
@@ -41,7 +41,7 @@ class handler(BaseHTTPRequestHandler):
             for v in lst:
                 vid = str(v.get("id") or "")
                 dur = int(v.get("duration") or 0)
-                if not vid or vid in seen or dur < 5 or dur > 95:
+                if not vid or vid in seen or dur < 5 or dur > 95 or v.get("allow_embed") is False:
                     continue
                 seen.add(vid)
                 items.append({

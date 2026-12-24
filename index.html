@@ -7580,7 +7580,7 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 .rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
 .rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
-.rls iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:#000}
+.rls iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:transparent;opacity:0}.rls iframe.ok,.rls iframe.manual{opacity:1}.rls.manual .tap{display:none}.rls iframe.manual{pointer-events:auto}
 .rls .tap{position:absolute;inset:0;z-index:2}
 .rls .cap{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:90px 76px calc(env(safe-area-inset-bottom,0px) + 26px) 18px;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
 .rls .cap b{display:block;font-size:15px;margin-bottom:6px;opacity:.95}
@@ -7636,28 +7636,29 @@ function setCur(i){
   cur=i;playing=false;clearTimeout(watch);bar.style.width='0';
   const d=feed.children[i];
   if(fr){fr.remove();fr=null}
-  document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
+  document.querySelectorAll('.rls.paused,.rls.manual').forEach(x=>x.classList.remove('paused','manual'));
   start(d,R[i],wantSound);
   if(R.length-i<6)more();
 }
-function start(d,v,sound){
+function start(d,v,sound,manual){
   if(fr){fr.remove();fr=null}
   fr=document.createElement('iframe');
   fr.setAttribute('allow','autoplay; fullscreen');fr.setAttribute('playsinline','');
-  fr.src=`https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&controls=0&mute=${sound?0:1}&loop=0&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm`;
+  fr.src=`https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&mute=${sound?0:1}&controls=${manual?1:0}&loop=0&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm`;
+  if(manual){fr.className='manual';d.classList.add('manual')}
   d.querySelector('.fr').appendChild(fr);
   const idx=cur;
   watch=setTimeout(()=>{
     if(!open||playing||cur!==idx)return;
     if(sound){wantSound=false;snd.classList.remove('on');start(d,v,false)}
-    else{msg.textContent='';d.classList.add('paused')}
+    else if(!manual){snd.classList.remove('on');wantSound=false;start(d,v,false,true)}
   },3500);
 }
 addEventListener('message',e=>{
   if(!open||!/dailymotion\.com$/.test(String(e.origin)))return;
   const q=String(e.data||'');
   if(/event=(playing|start|play|timeupdate|progress)\b/.test(q)){
-    playing=true;clearTimeout(watch);
+    playing=true;clearTimeout(watch);if(fr&&!fr.classList.contains('manual'))fr.classList.add('ok');
     const d=feed.children[cur];if(d){d.classList.remove('paused');const th=d.querySelector('img.th');if(th)th.style.visibility='hidden'}
     const m=q.match(/time=([\d.]+)/),dm=q.match(/duration=([\d.]+)/);
     if(m&&dm&&+dm[1])bar.style.width=Math.min(100,m[1]/dm[1]*100)+'%';
