@@ -7582,7 +7582,6 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 #rlVid.tapme{opacity:1;pointer-events:auto}#rlVid.tapme iframe{pointer-events:auto}
 #reels{--nb:calc(env(safe-area-inset-bottom,0px) + 70px)}
 .rlsl,#rlVid{bottom:var(--nb)}
-#rlVid iframe{position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;width:max(100%,calc((100vh - 70px)*1.7778));width:max(100%,calc((100dvh - var(--nb))*1.7778));border:0;pointer-events:none}
 #rlMeta{position:absolute;z-index:2;left:14px;right:76px;bottom:calc(var(--nb) + 14px);pointer-events:none;text-shadow:0 1px 4px #000}
 #rlWho{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
 #rlAv{width:34px;height:34px;border-radius:50%;background:#444;display:grid;place-items:center;flex:none}
@@ -7691,7 +7690,13 @@ function render(){
   slides=[-1,0,1].map(o=>{
     const d=document.createElement('div'),v=R[cur+o];
     d.className='rlsl';d._off=o;
-    if(v)d.style.backgroundImage=`url("https://i.ytimg.com/vi/${v.videoId}/oardefault.jpg")`;
+    if(v){
+      const base=`https://i.ytimg.com/vi/${v.videoId}/`,im=new Image();
+      const use=n=>{d.style.backgroundImage=`url("${base+n}.jpg")`};
+      im.onload=()=>use(im.naturalHeight>im.naturalWidth?'oardefault':'hqdefault');
+      im.onerror=()=>use('hqdefault');
+      im.src=base+'oardefault.jpg';
+    }
     return d;
   });
   stage.replaceChildren(...slides);
@@ -7706,12 +7711,18 @@ function makeP(){
       onReady:()=>{ready=true;if(open)load()},
       onStateChange:e=>{
         if(!open){rp.stopVideo();return}
-        if(e.data===YT.PlayerState.PLAYING){vid.classList.add('on');vid.classList.remove('tapme');$('rlMsg').textContent=''}
+        if(e.data===YT.PlayerState.PLAYING){played=true;skips=0;vid.classList.add('on');vid.classList.remove('tapme');$('rlMsg').textContent=''}
         if(e.data===YT.PlayerState.ENDED)go(1);
       },
       onError:()=>{if(open)go(1)}
     }
   });
+}
+let skips=0,played=false;
+function stuck(){
+  if(!open||playingNow()||rp.getPlayerState()===YT.PlayerState.PAUSED)return;
+  if(played&&skips<3&&R[cur+1]&&y0===null){skips++;go(1)}
+  else{vid.classList.add('tapme');$('rlMsg').textContent='Tap the video to start'}
 }
 function load(){
   const v=R[cur];
@@ -7720,10 +7731,7 @@ function load(){
   vid.classList.remove('on','tapme');
   rp.loadVideoById(v.videoId);
   clearTimeout(loadT);
-  loadT=setTimeout(()=>{
-    const st=rp.getPlayerState();
-    if(open&&st!==YT.PlayerState.PLAYING&&st!==YT.PlayerState.BUFFERING){vid.classList.add('tapme');$('rlMsg').textContent='Tap the video to start'}
-  },5000);
+  loadT=setTimeout(stuck,6000);
   if(R.length-cur<20)more();
   R.slice(cur+2,cur+15).forEach(x=>{new Image().src=`https://i.ytimg.com/vi/${x.videoId}/oardefault.jpg`});
 }
