@@ -103,11 +103,7 @@ def item_from(m):
     }
 
 
-def list_tag(tag, cf):
-    data = ig_get(
-        "https://www.instagram.com/api/v1/tags/web_info/?tag_name=%s" % urllib.parse.quote(tag),
-        "https://www.instagram.com/explore/tags/%s/" % tag,
-    )
+def collect(data):
     found = []
     walk(data, found)
     items = []
@@ -116,6 +112,31 @@ def list_tag(tag, cf):
         if it:
             items.append(it)
     return items
+
+
+def list_tag(tag, cf):
+    q = urllib.parse.quote(tag)
+    ref = "https://www.instagram.com/explore/tags/%s/" % tag
+    urls = [
+        ("web_info", "https://www.instagram.com/api/v1/tags/web_info/?tag_name=%s" % q),
+        ("logged_out", "https://www.instagram.com/api/v1/tags/logged_out_web_info/?tag_name=%s" % q),
+        ("serp", "https://www.instagram.com/api/v1/fbsearch/web/top_serp/?enable_metadata=true&query=%s&search_surface=web_top_search" % q),
+        ("serp#", "https://www.instagram.com/api/v1/fbsearch/web/top_serp/?enable_metadata=true&query=%%23%s&search_surface=web_top_search" % q),
+    ]
+    errs = []
+    for name, url in urls:
+        try:
+            items = collect(ig_get(url, ref))
+            if items:
+                return items
+            errs.append("%s: empty" % name)
+        except Exception as e:
+            errs.append("%s: %s" % (name, str(e)[:60]))
+    raise RuntimeError(tag + " -> " + "; ".join(errs))
+
+
+def explore():
+    return collect(ig_get("https://www.instagram.com/api/v1/discover/web/explore_grid/", "https://www.instagram.com/explore/"))
 
 
 def media(code, cf):
@@ -170,19 +191,24 @@ class handler(BaseHTTPRequestHandler):
                 seed = 0
             rnd = random.Random(seed)
             got, errs = [], []
-            for tag in rnd.sample(TAGS, 3):
+            for tag in rnd.sample(TAGS, 2):
                 try:
                     got += list_tag(tag, cf)
                 except Exception as e:
                     LOG.warning("tag %s failed", tag, exc_info=True)
                     errs.append("%s: %s" % (tag, str(e)[:120]))
+            if len(got) < 6:
+                try:
+                    got += explore()
+                except Exception as e:
+                    errs.append("explore: %s" % str(e)[:80])
             seen, items = set(), []
             for it in got:
                 if it["id"] not in seen:
                     seen.add(it["id"])
                     items.append(it)
             rnd.shuffle(items)
-            json_response(self, 200, {"items": items[:40], "errors": errs[:3]})
+            json_response(self, 200, {"items": items[:40], "errors": errs[:4]})
         finally:
             try:
                 os.unlink(cf)
