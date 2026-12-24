@@ -6,6 +6,8 @@ import os
 import random
 import re
 import tempfile
+import urllib.request
+import urllib.parse
 import yt_dlp
 
 LOG = logging.getLogger("soundflow-igreels")
@@ -50,21 +52,70 @@ def base_opts(cf):
     return o
 
 
+UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) "
+      "Chrome/124.0.0.0 Safari/537.36")
+
+
+def ig_get(url, referer):
+    sid = os.environ.get("IG_SESSIONID", "").strip()
+    req = urllib.request.Request(url, headers={
+        "User-Agent": UA,
+        "X-IG-App-ID": "936619743392459",
+        "X-Requested-With": "XMLHttpRequest",
+        "X-CSRFToken": "csrf",
+        "Accept": "*/*",
+        "Accept-Language": "en-US,en;q=0.9",
+        "Referer": referer,
+        "Cookie": "sessionid=%s; csrftoken=csrf" % sid,
+    })
+    with urllib.request.urlopen(req, timeout=9) as r:
+        return json.loads(r.read().decode("utf-8", "replace"))
+
+
+def walk(node, out):
+    """Collect every media dict that has a code and playable video versions."""
+    if isinstance(node, dict):
+        if node.get("code") and node.get("video_versions"):
+            out.append(node)
+            return
+        for v in node.values():
+            walk(v, out)
+    elif isinstance(node, list):
+        for v in node:
+            walk(v, out)
+
+
+def item_from(m):
+    vv = sorted(m.get("video_versions") or [], key=lambda v: (v.get("width") or 0) * (v.get("height") or 0))
+    if not vv or not vv[-1].get("url"):
+        return None
+    cap = ((m.get("caption") or {}).get("text") or "").strip().split("\n")[0][:140]
+    user = (m.get("user") or {}).get("username") or "Instagram"
+    cands = ((m.get("image_versions2") or {}).get("candidates") or [])
+    dur = int(m.get("video_duration") or 0)
+    if dur > 120:
+        return None
+    if BAD.search(cap):
+        return None
+    return {
+        "id": m["code"], "url": vv[-1]["url"], "title": cap, "author": user,
+        "thumb": cands[0].get("url") if cands else "", "duration": dur, "audio": bool(m.get("has_audio", True)),
+    }
+
+
 def list_tag(tag, cf):
-    opts = base_opts(cf)
-    opts.update({"extract_flat": "in_playlist", "playlistend": 30})
-    out = []
-    with yt_dlp.YoutubeDL(opts) as ydl:
-        info = ydl.extract_info("https://www.instagram.com/explore/tags/%s/" % tag, download=False)
-    for e in (info or {}).get("entries") or []:
-        if not isinstance(e, dict):
-            continue
-        url = str(e.get("url") or e.get("webpage_url") or "")
-        m = re.search(r"instagram\.com/(?:[^/]+/)?(?:p|reel|reels|tv)/([A-Za-z0-9_-]+)", url)
-        code = m.group(1) if m else str(e.get("id") or "")
-        if CODE_RE.match(code):
-            out.append(code)
-    return out
+    data = ig_get(
+        "https://www.instagram.com/api/v1/tags/web_info/?tag_name=%s" % urllib.parse.quote(tag),
+        "https://www.instagram.com/explore/tags/%s/" % tag,
+    )
+    found = []
+    walk(data, found)
+    items = []
+    for m in found:
+        it = item_from(m)
+        if it:
+            items.append(it)
+    return items
 
 
 def media(code, cf):
@@ -118,20 +169,20 @@ class handler(BaseHTTPRequestHandler):
             except ValueError:
                 seed = 0
             rnd = random.Random(seed)
-            codes, errs = [], []
+            got, errs = [], []
             for tag in rnd.sample(TAGS, 3):
                 try:
-                    codes += list_tag(tag, cf)
+                    got += list_tag(tag, cf)
                 except Exception as e:
                     LOG.warning("tag %s failed", tag, exc_info=True)
-                    errs.append(str(e)[:160])
+                    errs.append("%s: %s" % (tag, str(e)[:120]))
             seen, items = set(), []
-            for c in codes:
-                if c not in seen:
-                    seen.add(c)
-                    items.append(c)
+            for it in got:
+                if it["id"] not in seen:
+                    seen.add(it["id"])
+                    items.append(it)
             rnd.shuffle(items)
-            json_response(self, 200, {"ids": items[:40], "errors": errs[:3]})
+            json_response(self, 200, {"items": items[:40], "errors": errs[:3]})
         finally:
             try:
                 os.unlink(cf)
