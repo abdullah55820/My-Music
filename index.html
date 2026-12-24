@@ -7651,6 +7651,7 @@ async function search(q){
     }));
   }catch(e){failed++}finally{clearTimeout(t)}
 }
+let dmPlay=false;
 let dmTurn=Math.floor(Math.random()*1000);
 async function dmMore(){
   try{
@@ -7746,7 +7747,10 @@ function load(){
   if(v.dm){
     try{rp.pauseVideo()}catch(e){}
     vid.classList.add('dm');
-    $('rlDM').innerHTML=`<iframe allow="autoplay; fullscreen" allowfullscreen playsinline src="https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&controls=0&mute=0&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm"></iframe>`;
+    const dmf=(mute,ctl)=>$('rlDM').innerHTML=`<iframe allow="autoplay; fullscreen" allowfullscreen playsinline src="https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&controls=${ctl}&mute=${mute}&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm"></iframe>`;
+    dmPlay=false;dmf(0,0);
+    loadT=setTimeout(()=>{if(dmPlay||!open||shown!==v.videoId)return;dmf(1,1);vid.classList.add('tapme');$('rlMsg').textContent='Tap video to play / unmute';
+      loadT=setTimeout(()=>{if(!dmPlay&&open&&shown===v.videoId&&R[cur+1])go(1)},6000)},3500);
     vid.classList.add('on');$('rlMsg').textContent='';
     if(R.length-cur<20)more();
     return;
@@ -7770,6 +7774,7 @@ function go(dir){
 addEventListener('message',e=>{
   if(!open||!/dailymotion\.com$/.test(String(e.origin)))return;
   const q=String(e.data||'');
+  if(/event=(playing|start|play|timeupdate|progress)\b/.test(q)&&R[cur]&&R[cur].dm){dmPlay=true;clearTimeout(loadT);if(!/event=progress/.test(q)){vid.classList.remove('tapme');$('rlMsg').textContent=''}}
   if(/event=(video_end|end)\b/.test(q)&&R[cur]&&R[cur].dm)go(1);
 });
 const playingNow=()=>ready&&rp.getPlayerState()===YT.PlayerState.PLAYING;
