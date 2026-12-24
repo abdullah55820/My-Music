@@ -357,7 +357,7 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
    home page when a drag started forced a full repaint (the jolt + lag when minimising). It stays
    painted, the opaque player simply covers it. Only the nav fades (cheap opacity). */
 .nav{transition:opacity .2s ease}
-body.fp .nav{opacity:0;pointer-events:none}
+body.fp .nav{opacity:0;pointer-events:none;transition:none}
 body.spo #topbar,body.spo #tabRow,body.spo .page{visibility:hidden}
 body.fp.dragging .nav{opacity:1}
 .player{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 18px);overflow:hidden;overscroll-behavior:none;background:#161618;isolation:isolate;visibility:hidden;pointer-events:none;transform:translateY(100%);transform-origin:50% 100%;will-change:transform;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
@@ -4600,6 +4600,11 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
     const dm=$('mdim');if(dm){dm.style.transition=anim?'opacity .42s ease':'none';dm.style.opacity=String(.6*p)}
     P.style.setProperty('--mo',String(clamp((p-.25)/.6)));P.style.setProperty('--bo',String(clamp(p*1.6)));
   }
+  function navFree(){
+    const nv=document.querySelector('.nav');if(!nv)return;
+    nv.style.zIndex='';nv.style.opacity='';nv.style.transition='none';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{nv.style.transition=''}));
+  }
   function mClean(keepHidden){
     const P=$('player'),A=$('az'),mt=$('mThumb');
     P.classList.remove('morph');
@@ -4608,7 +4613,7 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
     const dm=$('mdim');if(dm)dm.remove();
     if(art0){A.style.transform=art0.t;A.style.transformOrigin=art0.o;A.style.transition=art0.tr;art0=null}
     mt.style.opacity='';
-    const nv=document.querySelector('.nav');if(nv){nv.style.zIndex='';nv.style.opacity='';nv.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>{nv.style.transition=''}))}
+    if(!keepHidden)navFree();
     mini.style.transition='none';mini.style.transform='';mini.style.opacity='';mini.style.zIndex='';
     requestAnimationFrame(()=>requestAnimationFrame(()=>{mini.style.transition=''}));
   }
@@ -4631,7 +4636,7 @@ on('mInfo',()=>{if(mode==='mini')showFull()});
         P.style.transition='none';P.style.visibility='hidden';
         mClean(true);
         try{history.back()}catch(e){}
-        setTimeout(()=>{P.style.visibility='';P.style.transition=''},700);
+        setTimeout(()=>{P.style.visibility='';P.style.transition='';navFree()},700);
       },440);
     }else{
       mSet(1,true);
