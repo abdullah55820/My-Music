@@ -7595,10 +7595,11 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 #rlBar{position:absolute;z-index:3;left:0;bottom:var(--nb);height:2px;width:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
 #rlNav{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--nb);padding-bottom:env(safe-area-inset-bottom,0px);background:#000;display:flex;justify-content:space-around;align-items:center}
 #rlNav .rlb{position:static;filter:none}
+#rlDM{position:absolute;inset:0;display:none}#rlDM iframe{width:100%;height:100%;border:0;pointer-events:none}#rlVid.dm #rlYT{visibility:hidden}#rlVid.dm #rlDM{display:block}
 #rlMsg{position:absolute;z-index:2;left:24px;right:24px;top:calc(env(safe-area-inset-top,0px) + 76px);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
 </style>
 <div id="reels" hidden role="dialog" aria-modal="true" aria-label="Reels">
-  <div id="rlStage"></div><div id="rlVid"><div id="rlYT"></div></div><div id="rlMsg"></div><div id="rlMeta"><div id="rlWho"><span id="rlAv"></span><b></b></div><p></p></div>
+  <div id="rlStage"></div><div id="rlVid"><div id="rlYT"></div><div id="rlDM"></div></div><div id="rlMsg"></div><div id="rlMeta"><div id="rlWho"><span id="rlAv"></span><b></b></div><p></p></div>
   <button class="rlb" id="rlClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
   <div id="rlSide">
     <button class="rlb" id="rlLike" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 8.7c0 5.5-8.8 10.2-8.8 10.2S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg>Like</button>
@@ -7650,6 +7651,17 @@ async function search(q){
     }));
   }catch(e){failed++}finally{clearTimeout(t)}
 }
+let dmTurn=Math.floor(Math.random()*1000);
+async function dmMore(){
+  try{
+    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
+    const r=await fetch('/api/dm?n='+(Date.now()%100000+dmTurn++),{signal:ac.signal});clearTimeout(t);
+    if(!r.ok)return;
+    const j=await r.json();
+    seen+=(j.items||[]).length;
+    if(open)(j.items||[]).forEach(add);
+  }catch(e){}
+}
 function seeds(){
   const all=[...D.home.videos,...getLiked(),...getHist()].filter(v=>v&&v.videoId&&!v.local&&!used.has(v.videoId)&&!notForAll(v));
   const pick=shuffle(all).slice(0,2);
@@ -7663,7 +7675,7 @@ async function more(){
   if(!R.length){seen=failed=0;$('rlMsg').textContent='Loading songs…'}
   for(let round=0;round<4&&open&&R.length-cur<20;round++){
     const list=[QS[turn%QS.length],QS[(turn+1)%QS.length],...seeds()];turn+=2;
-    await Promise.all(list.map(search));
+    await Promise.all([...list.map(search),dmMore()]);
     if(R.length>before)LS.set(KEY,R.slice(-40));
   }
   busy=false;
@@ -7691,6 +7703,7 @@ function render(){
     const d=document.createElement('div'),v=R[cur+o];
     d.className='rlsl';d._off=o;
     if(v){
+      if(v.dm){if(v.thumb)d.style.backgroundImage=`url("${v.thumb}")`;return d}
       const base=`https://i.ytimg.com/vi/${v.videoId}/`,im=new Image();
       const use=n=>{d.style.backgroundImage=`url("${base+n}.jpg")`};
       im.onload=()=>use(im.naturalHeight>im.naturalWidth?'oardefault':'hqdefault');
@@ -7726,14 +7739,23 @@ function stuck(){
 }
 function load(){
   const v=R[cur];
-  if(!open||!ready||!v)return;
+  if(!open||!v||(!ready&&!v.dm))return;
   shown=v.videoId;
   vid.classList.remove('on','tapme');
-  rp.loadVideoById(v.videoId);
   clearTimeout(loadT);
+  if(v.dm){
+    try{rp.pauseVideo()}catch(e){}
+    vid.classList.add('dm');
+    $('rlDM').innerHTML=`<iframe allow="autoplay; fullscreen" allowfullscreen playsinline src="https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&controls=0&mute=0&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm"></iframe>`;
+    vid.classList.add('on');$('rlMsg').textContent='';
+    if(R.length-cur<20)more();
+    return;
+  }
+  vid.classList.remove('dm');$('rlDM').innerHTML='';
+  rp.loadVideoById(v.videoId);
   loadT=setTimeout(stuck,6000);
   if(R.length-cur<20)more();
-  R.slice(cur+2,cur+15).forEach(x=>{new Image().src=`https://i.ytimg.com/vi/${x.videoId}/oardefault.jpg`});
+  R.slice(cur+2,cur+15).forEach(x=>{new Image().src=x.dm?(x.thumb||''):`https://i.ytimg.com/vi/${x.videoId}/oardefault.jpg`});
 }
 function go(dir){
   if(moving)return;
@@ -7745,8 +7767,13 @@ function go(dir){
     moving=false;cur+=dir;vid.classList.remove('on');render();load();
   },310);
 }
+addEventListener('message',e=>{
+  if(!open||!/dailymotion\.com$/.test(String(e.origin)))return;
+  const q=String(e.data||'');
+  if(/event=(video_end|end)\b/.test(q)&&R[cur]&&R[cur].dm)go(1);
+});
 const playingNow=()=>ready&&rp.getPlayerState()===YT.PlayerState.PLAYING;
-function flip(){if(ready)playingNow()?rp.pauseVideo():rp.playVideo()}
+function flip(){if(ready&&!(R[cur]&&R[cur].dm))playingNow()?rp.pauseVideo():rp.playVideo()}
 function sync(){
   pauseAny();
   const d=ready?Math.min(rp.getDuration()||0,60):0;
@@ -7757,6 +7784,7 @@ function close(){
   open=false;box.hidden=true;shown='';
   clearInterval(timer);clearTimeout(loadT);y0=null;
   if(ready)rp.stopVideo();
+  $('rlDM').innerHTML='';vid.classList.remove('dm');
 }
 window.openReels=()=>{
   open=true;cur=0;shown='';R.length=0;ids.clear();used.clear();
@@ -7813,7 +7841,7 @@ $('rlHome').onclick=()=>leave(()=>navGo('home'));
 $('rlMe').onclick=()=>leave(openProfile);
 $('rlLike').onclick=()=>{
   const v=R[cur];
-  if(!v)return;
+  if(!v||v.dm)return;
   const l=getLiked(),has=l.some(x=>x.videoId===v.videoId);
   LS.set('sf_liked_songs',has?l.filter(x=>x.videoId!==v.videoId):[slim(v),...l]);
   info();
