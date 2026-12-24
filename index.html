@@ -885,20 +885,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 .em-only{display:none}
 .emring,.emtop{display:none}
 .ytmpill,.ytmacts,.ytmhandle,.ytmq{display:none}
-
-/* ===== Instagram Music Reels inside Library ===== */
-#libReels{width:100%;padding:4px 0 120px}
-.reelsIntro{padding:14px 16px;border-radius:18px;margin:4px 0 14px;color:var(--text)}
-.reelsIntro b{display:block;font-size:18px;margin-bottom:5px}.reelsIntro p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
-.reelsAdd{display:flex;gap:8px;margin:12px 0 18px}.reelsAdd input{min-width:0;flex:1;border:1px solid var(--gborder);border-radius:12px;padding:12px;background:var(--surface);color:var(--text);font:inherit}
-.reelsAdd button,.reelRemove{border-radius:12px;background:var(--accent);color:#fff;padding:0 16px;font-weight:750}
-.reelFeed{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:18px;align-items:start}
-.reelItem{min-width:0;border-radius:18px;overflow:hidden;background:var(--surface);border:1px solid var(--gborder);padding:10px}
-.reelItem blockquote.instagram-media{margin:0 auto!important;max-width:100%!important;min-width:0!important;width:100%!important}
-.reelMeta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px 0;font-size:12px;color:var(--muted)}
-.reelRemove{background:var(--surface-2);color:var(--text);padding:7px 10px;font-size:12px}
-.reelEmpty{padding:24px;text-align:center;color:var(--muted);border:1px dashed var(--gborder);border-radius:16px;line-height:1.5}
-@media(max-width:600px){.reelFeed{grid-template-columns:minmax(0,1fr)}.reelItem{max-width:430px;width:100%;margin:auto}}
 </style>
 <style id="ytmcss">
 /* ===== Apple UI = YouTube Music style (phone, portrait) ===== */
@@ -1279,7 +1265,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
     </div>
     <div class="grid" id="libFolders"></div>
     <div class="grid" id="libGrid" hidden></div>
-    <section id="libReels" hidden aria-label="Instagram music reels"></section>
     <input type="file" id="locIn" accept="audio/*,.mp3,.m4a,.aac,.wav,.flac,.ogg,.opus,.zip,application/zip" multiple hidden>
   </div>
 </main>
@@ -6306,47 +6291,6 @@ function folderCard(name,songs,open,icon){
   return c;
 }
 
-const REELS_KEY='sf_instagram_music_reels_v1';
-function getMusicReels(){try{return JSON.parse(localStorage.getItem(REELS_KEY)||'[]')}catch(e){return []}}
-function saveMusicReels(items){localStorage.setItem(REELS_KEY,JSON.stringify(items))}
-function instagramReelURL(raw){
-  try{
-    const u=new URL(raw.trim());
-    if(!/(^|\.)instagram\.com$/i.test(u.hostname))return null;
-    const m=u.pathname.match(/^\/(reel|reels|p)\/([A-Za-z0-9_-]+)/i);
-    return m?'https://www.instagram.com/'+m[1].toLowerCase()+'/'+m[2]+'/':null;
-  }catch(e){return null}
-}
-function renderMusicReels(){
-  const root=$('libReels'); if(!root)return;
-  const items=getMusicReels();
-  root.innerHTML=`<div class="reelsIntro g"><b>Instagram Music Reels</b><p>শুধু Instagram-এর আসল Reel embed হবে। নতুন Reel যোগ করতে তার Instagram লিংক পেস্ট করুন।</p></div>
-    <form class="reelsAdd" id="reelAddForm"><input id="reelURL" type="url" inputmode="url" placeholder="Instagram Reel link paste করুন" aria-label="Instagram Reel URL" required><button type="submit">Add</button></form>
-    <div class="reelFeed" id="reelFeed"></div>`;
-  const feed=$('reelFeed');
-  if(!items.length){feed.innerHTML='<div class="reelEmpty">এখনো কোনো Reel যোগ করা হয়নি।<br>উপরের বক্সে একটি পাবলিক Instagram music Reel-এর লিংক দিন।</div>'}
-  items.forEach((url,index)=>{
-    const item=document.createElement('article');item.className='reelItem';
-    const quote=document.createElement('blockquote');quote.className='instagram-media';quote.setAttribute('data-instgrm-permalink',url+'?utm_source=ig_embed');quote.setAttribute('data-instgrm-version','14');quote.style.cssText='background:transparent;border:0;margin:0 auto;max-width:540px;width:100%';
-    const fallback=document.createElement('a');fallback.href=url;fallback.target='_blank';fallback.rel='noopener noreferrer';fallback.textContent='View this Reel on Instagram';quote.appendChild(fallback);
-    const meta=document.createElement('div');meta.className='reelMeta';
-    const label=document.createElement('span');label.textContent='Instagram Reel '+(index+1);
-    const remove=document.createElement('button');remove.type='button';remove.className='reelRemove';remove.textContent='Remove';remove.onclick=()=>{saveMusicReels(getMusicReels().filter((_,i)=>i!==index));renderMusicReels()};
-    meta.append(label,remove);item.append(quote,meta);feed.appendChild(item);
-  });
-  $('reelAddForm').onsubmit=e=>{
-    e.preventDefault();const field=$('reelURL');const url=instagramReelURL(field.value);
-    if(!url){alert('সঠিক Instagram Reel URL দিন। যেমন: https://www.instagram.com/reel/SHORTCODE/');return}
-    const current=getMusicReels();if(current.includes(url)){alert('এই Reel আগে থেকেই যোগ করা আছে।');return}
-    current.unshift(url);saveMusicReels(current);renderMusicReels();
-  };
-  // Instagram renders its official player. This does not download or rehost the video.
-  if(window.instgrm&&window.instgrm.Embeds)window.instgrm.Embeds.process();
-  else if(!document.querySelector('script[data-instagram-embed]')){
-    const script=document.createElement('script');script.async=true;script.src='https://www.instagram.com/embed.js';script.dataset.instagramEmbed='1';script.onload=()=>window.instgrm&&window.instgrm.Embeds&&window.instgrm.Embeds.process();document.body.appendChild(script);
-  }
-}
-
 function renderLib(){
   const PL=getPL();
   const pid=libView.startsWith('pl:')?libView.slice(3):null;
@@ -6354,7 +6298,7 @@ function renderLib(){
 
   if(pid&&!pl){libView='folders';return renderLib()}
 
-  const fav=libView==='fav',hist=libView==='hist',loc=libView==='loc',reels=libView==='reels',inner=fav||hist||loc||reels||!!pl;
+  const fav=libView==='fav',hist=libView==='hist',loc=libView==='loc',inner=fav||hist||loc||!!pl;
   let songs=fav?getLiked():hist?getHist():loc?getLoc():pl?pl.songs:[];
 
   if(libSort==='az'&&!hist)songs=[...songs].sort((a,b)=>(a.title||'').localeCompare(b.title||''));
@@ -6363,16 +6307,14 @@ function renderLib(){
   if(qs&&!hist)songs=songs.filter(v=>((v.title||'')+' '+(v.author||'')).toLowerCase().includes(qs));
 
   $('libFolders').hidden=inner;
-  $('libGrid').hidden=!inner||reels;
-  $('libReels').hidden=!reels;
+  $('libGrid').hidden=!inner;
   $('libBack').hidden=!inner;
-  $('lbar').hidden=!inner||hist||reels;
+  $('lbar').hidden=!inner||hist;
   $('plDel').hidden=!pl;
   $('locAdd').hidden=!loc;
 
-  $('libTitle').textContent=reels?'Music Reels':fav?'Favourites':hist?'Recently Played':loc?'My Files':pl?pl.name:'Library';
-  $('libStatus').textContent=reels?getMusicReels().length+' Reels':inner?songs.length+' Songs':(5+PL.length)+' Folders';
-  if(reels){renderMusicReels();return}
+  $('libTitle').textContent=fav?'Favourites':hist?'Recently Played':loc?'My Files':pl?pl.name:'Library';
+  $('libStatus').textContent=inner?songs.length+' Songs':(5+PL.length)+' Folders';
 
   if(loc&&!qs){
     const shown=songs.length;
@@ -6382,11 +6324,11 @@ function renderLib(){
   if(!inner){
     const F=$('libFolders');
     F.innerHTML='';
+    {const rc=folderCard('Reels',[],()=>openReels(),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l3 5.5M15 3l3 5.5"/><path d="m10 12 5 3-5 3Z" fill="currentColor"/></svg>');rc.querySelector('.artist').textContent='Swipe up for songs';F.appendChild(rc)}
     F.appendChild(folderCard('Favourites',getLiked(),()=>openFolder('fav'),HEART));
     F.appendChild(folderCard('Recently Played',getHist(),()=>openFolder('hist'),CLOCK));
     {const fc=folderCard('Favourite Artists',[],()=>setTab('artists'),HEART);const fa=fc.querySelector('.artist');if(fa)fa.textContent=getFavArt().length+' artists';F.appendChild(fc)}
     F.appendChild(folderCard('My Files',getLoc(),()=>openFolder('loc'),FILEI));
-    F.appendChild(folderCard('Music Reels',[],()=>openFolder('reels'),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="m10 8 6 4-6 4z"/></svg>'));
     PL.forEach(x=>F.appendChild(folderCard(x.name,x.songs,()=>openFolder('pl:'+x.id),LISTI)));
     return;
   }
@@ -7628,6 +7570,244 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
 setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 /* desktop YT Music UI: the search bar at the top opens the Search page */
 (function(){const b=document.getElementById('dkSearch');if(b)b.addEventListener('click',()=>{const n=document.querySelector('.nb[data-tab=search]');if(n)n.click();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},120)})})();
+</script>
+<style>
+#reels{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;overflow:hidden;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+#reels[hidden]{display:none}
+.rlsl,#rlVid{position:absolute;inset:0;will-change:transform;pointer-events:none}
+.rlsl{background:#000 center/contain no-repeat}
+#rlVid{overflow:hidden;opacity:0}
+#rlVid.on{opacity:1}
+#rlVid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#rlVid.tapme{opacity:1;pointer-events:auto}#rlVid.tapme iframe{pointer-events:auto}
+#reels{--nb:calc(env(safe-area-inset-bottom,0px) + 70px)}
+.rlsl,#rlVid{bottom:var(--nb)}
+#rlVid iframe{position:absolute;top:0;left:50%;transform:translateX(-50%);height:100%;width:max(100%,calc((100vh - 70px)*1.7778));width:max(100%,calc((100dvh - var(--nb))*1.7778));border:0;pointer-events:none}
+#rlMeta{position:absolute;z-index:2;left:14px;right:76px;bottom:calc(var(--nb) + 14px);pointer-events:none;text-shadow:0 1px 4px #000}
+#rlWho{display:flex;align-items:center;gap:10px;font-size:15px;font-weight:600}
+#rlAv{width:34px;height:34px;border-radius:50%;background:#444;display:grid;place-items:center;flex:none}
+#rlMeta p{margin:8px 0 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14px;line-height:1.4}
+.rlb{position:absolute;z-index:3;border:0;background:none;color:#fff;display:grid;justify-items:center;gap:3px;padding:6px;font-size:12px;cursor:pointer;filter:drop-shadow(0 1px 3px #000)}
+.rlb svg{width:30px;height:30px}
+#rlClose{top:calc(env(safe-area-inset-top,0px) + 10px);left:8px}
+#rlSide{position:absolute;z-index:3;right:8px;bottom:calc(var(--nb) + 16px);display:flex;flex-direction:column;gap:14px}
+#rlSide .rlb{position:static}
+#rlLike.on{color:#ff2d55}#rlLike.on path{fill:currentColor}
+#rlBar{position:absolute;z-index:3;left:0;bottom:var(--nb);height:2px;width:100%;background:#fff;transform-origin:left;transform:scaleX(0)}
+#rlNav{position:absolute;z-index:3;left:0;right:0;bottom:0;height:var(--nb);padding-bottom:env(safe-area-inset-bottom,0px);background:#000;display:flex;justify-content:space-around;align-items:center}
+#rlNav .rlb{position:static;filter:none}
+#rlMsg{position:absolute;z-index:2;left:24px;right:24px;top:calc(env(safe-area-inset-top,0px) + 76px);text-align:center;pointer-events:none;text-shadow:0 1px 4px #000}
+</style>
+<div id="reels" hidden role="dialog" aria-modal="true" aria-label="Reels">
+  <div id="rlStage"></div><div id="rlVid"><div id="rlYT"></div></div><div id="rlMsg"></div><div id="rlMeta"><div id="rlWho"><span id="rlAv"></span><b></b></div><p></p></div>
+  <button class="rlb" id="rlClose" type="button" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m15 5-7 7 7 7"/></svg></button>
+  <div id="rlSide">
+    <button class="rlb" id="rlLike" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.8 8.7c0 5.5-8.8 10.2-8.8 10.2S3.2 14.2 3.2 8.7A4.7 4.7 0 0 1 12 6.4a4.7 4.7 0 0 1 8.8 2.3Z"/></svg>Like</button>
+    <button class="rlb" id="rlCom" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 4h16v13h-6l-5 4v-4H4zM8 9h8M8 13h5"/></svg>Comments</button>
+    <button class="rlb" id="rlShare" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m13 4 8 7-8 7v-4c-5 0-8 2-10 6 0-7 3-11 10-12z"/></svg>Share</button>
+  </div>
+  <div id="rlBar"></div>
+  <div id="rlNav">
+    <button class="rlb" id="rlHome" type="button" aria-label="Home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="m3 10 9-7 9 7v11H3z"/></svg></button>
+    <button class="rlb" type="button" aria-label="Reels" aria-current="page"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3h14v18H5zM10 8v8l6-4z" fill-rule="evenodd"/></svg></button>
+    <button class="rlb" id="rlMe" type="button" aria-label="Profile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/></svg></button>
+  </div>
+</div>
+<script>
+(()=>{
+const box=$('reels'),stage=$('rlStage'),vid=$('rlVid');
+const QS=['hindi song shorts','bangla song shorts','hindi song status shorts','bangla gaan shorts'];
+const MUSIC=/song|status|music|lyric|lofi|gaan|gana|গান|স্ট্যাটাস|गान|गीत|स्टेटस/i;
+const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
+const KEY='sf_reels_v3',R=[],ids=new Set();
+let cur=0,open=false,busy=false,turn=Math.floor(Math.random()*QS.length),rp=null,ready=false,shown='',loadT=0,timer=0,y0=null,dy=0,t0=0,moving=false,slides=[];
+const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
+const norm=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
+const used=new Set();
+/* seed = a song from this app: the short must carry that song's name */
+const add=(list,seed)=>list.forEach(v=>{
+  const t=v.title||'',d=v.lengthSeconds,all=t+' '+(v.author||'');
+  if(!v.videoId||ids.has(v.videoId)||!(d>=5&&d<=61)||BAD.test(all)||OTHER.test(all))return;
+  if(seed){
+    const w=songKey(seed).split(' ').filter(x=>x.length>2),n=norm(t);
+    if(!w.length||w.filter(x=>n.includes(x)).length<Math.ceil(w.length*.6))return;
+  }else if(!MUSIC.test(t))return;
+  ids.add(v.videoId);R.push(v);
+});
+function seeds(){
+  const all=[...D.home.videos,...getLiked(),...getHist()].filter(v=>v&&v.videoId&&!v.local&&!used.has(v.videoId)&&!notForAll(v));
+  const pick=shuffle(all).slice(0,4);
+  pick.forEach(v=>used.add(v.videoId));
+  return pick;
+}
+const isShort=id=>new Promise(done=>{
+  const im=new Image(),t=setTimeout(()=>done(false),4000);
+  im.onload=()=>{clearTimeout(t);done(im.naturalHeight>im.naturalWidth)};
+  im.onerror=()=>{clearTimeout(t);done(false)};
+  im.src=`https://i.ytimg.com/vi/${id}/oardefault.jpg`;
+});
+async function more(){
+  if(busy||!open)return;
+  busy=true;
+  if(!R.length)$('rlMsg').textContent='Loading songs…';
+  let list=seeds();
+  const own=list.length>0;
+  if(!own){list=[QS[turn%QS.length],QS[(turn+1)%QS.length]];turn+=2}
+  const before=R.length;
+  await Promise.all(list.map(async x=>{
+    const q=own?`${songKey(x)} ${x.author||''} shorts`.slice(0,150):x;
+    const res=await fetchSongs(q,1,new AbortController(),true);
+    const short=(res||[]).filter(v=>v.lengthSeconds>=5&&v.lengthSeconds<=61);
+    const tall=await Promise.all(short.map(v=>isShort(v.videoId)));
+    const n=R.length;
+    add(short.filter((v,i)=>tall[i]),own?x:null);
+    /* show the first result without waiting for the other searches */
+    if(open&&R.length>n){render();if(!shown)load()}
+  }));
+  busy=false;
+  if(R.length>before)LS.set(KEY,R.slice(-40));
+  if(!open)return;
+  if(!R.length){
+    if(own&&used.size<24)return more();
+    $('rlMsg').textContent='No song shorts could be loaded. Check your internet and open Reels again.';
+  }else $('rlMsg').textContent='';
+}
+function place(off,anim){
+  [...slides,vid].forEach(d=>{
+    d.style.transition=anim?'transform .3s cubic-bezier(.22,.8,.24,1)':'none';
+    d.style.transform=`translate3d(0,calc(${(d._off||0)*100}% + ${off}px),0)`;
+  });
+}
+function info(){
+  const v=R[cur];
+  $('rlMeta').hidden=!v;
+  $('rlMeta').querySelector('b').textContent=v?v.author:'';
+  $('rlMeta').querySelector('p').textContent=v?v.title:'';
+  $('rlAv').textContent=v?[...(v.author||'?')][0]:'';
+  $('rlLike').classList.toggle('on',!!v&&getLiked().some(x=>x.videoId===v.videoId));
+}
+function render(){
+  if(y0!==null||moving)return;
+  slides=[-1,0,1].map(o=>{
+    const d=document.createElement('div'),v=R[cur+o];
+    d.className='rlsl';d._off=o;
+    if(v)d.style.backgroundImage=`url("https://i.ytimg.com/vi/${v.videoId}/oardefault.jpg")`;
+    return d;
+  });
+  stage.replaceChildren(...slides);
+  place(0,false);info();
+}
+function makeP(){
+  if(rp)return;
+  if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
+  rp=new YT.Player('rlYT',{width:'100%',height:'100%',
+    playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0},
+    events:{
+      onReady:()=>{ready=true;if(open)load()},
+      onStateChange:e=>{
+        if(!open){rp.stopVideo();return}
+        if(e.data===YT.PlayerState.PLAYING){vid.classList.add('on');vid.classList.remove('tapme');$('rlMsg').textContent=''}
+        if(e.data===YT.PlayerState.ENDED)go(1);
+      },
+      onError:()=>{if(open)go(1)}
+    }
+  });
+}
+function load(){
+  const v=R[cur];
+  if(!open||!ready||!v)return;
+  shown=v.videoId;
+  vid.classList.remove('on','tapme');
+  rp.loadVideoById(v.videoId);
+  clearTimeout(loadT);
+  loadT=setTimeout(()=>{
+    if(open&&rp.getPlayerState()!==YT.PlayerState.PLAYING){vid.classList.add('tapme');$('rlMsg').textContent='Tap the video to start'}
+  },3000);
+  if(R.length-cur<6)more();
+}
+function go(dir){
+  if(moving)return;
+  if(!R[cur+dir]){place(0,true);if(dir>0)more();return}
+  moving=true;
+  if(ready)rp.pauseVideo();
+  place(-dir*box.clientHeight,true);
+  setTimeout(()=>{
+    moving=false;cur+=dir;vid.classList.remove('on');render();load();
+  },310);
+}
+const playingNow=()=>ready&&rp.getPlayerState()===YT.PlayerState.PLAYING;
+function flip(){if(ready)playingNow()?rp.pauseVideo():rp.playVideo()}
+function sync(){
+  pauseAny();
+  const d=ready?rp.getDuration()||0:0;
+  $('rlBar').style.transform=`scaleX(${d>0?Math.min(1,rp.getCurrentTime()/d):0})`;
+}
+function close(){
+  open=false;box.hidden=true;shown='';
+  clearInterval(timer);clearTimeout(loadT);y0=null;
+  if(ready)rp.stopVideo();
+}
+window.openReels=()=>{
+  open=true;cur=0;shown='';R.length=0;ids.clear();used.clear();
+  shuffle(LS.get(KEY,[])).forEach(v=>{ids.add(v.videoId);R.push(v)});
+  pauseAny();
+  box.hidden=false;
+  $('rlMsg').textContent='';
+  render();
+  ready?load():makeP();
+  timer=setInterval(sync,300);
+  pushLayer(close);
+  more();
+};
+['touchstart','touchmove','touchend','click'].forEach(e=>box.addEventListener(e,x=>x.stopPropagation()));
+box.addEventListener('pointerdown',e=>{
+  if(moving||e.target.closest('button'))return;
+  y0=e.clientY;dy=0;t0=performance.now();
+  box.setPointerCapture(e.pointerId);
+});
+box.addEventListener('pointermove',e=>{
+  if(y0===null)return;
+  dy=e.clientY-y0;
+  place(R[cur+(dy<0?1:-1)]?dy:dy*.25,false);
+});
+function up(e){
+  if(y0===null)return;
+  y0=null;
+  const d=dy,fast=Math.abs(d)/Math.max(1,performance.now()-t0)>.35;
+  if(e.type==='pointerup'&&(Math.abs(d)>60||(fast&&Math.abs(d)>20)))go(d<0?1:-1);
+  else{place(0,true);if(e.type==='pointerup'&&Math.abs(d)<8)flip()}
+}
+box.addEventListener('pointerup',up);
+box.addEventListener('pointercancel',up);
+let wheelAt=0;
+box.addEventListener('wheel',e=>{
+  e.preventDefault();
+  const n=Date.now(),idle=n-wheelAt>220;wheelAt=n;
+  if(idle&&Math.abs(e.deltaY)>8)go(e.deltaY>0?1:-1);
+},{passive:false});
+addEventListener('keydown',e=>{
+  if(!open||(e.key!=='ArrowUp'&&e.key!=='ArrowDown'))return;
+  e.preventDefault();go(e.key==='ArrowDown'?1:-1);
+});
+$('rlClose').onclick=()=>history.back();
+$('rlCom').onclick=()=>{const v=R[cur];if(!v)return;if(ready)rp.pauseVideo();window.open('https://www.youtube.com/shorts/'+v.videoId,'_blank','noopener')};
+$('rlShare').onclick=()=>{
+  const v=R[cur];if(!v)return;
+  const url='https://youtube.com/shorts/'+v.videoId;
+  if(navigator.share)navigator.share({title:v.title,url}).catch(()=>{});
+  else if(navigator.clipboard)navigator.clipboard.writeText(url).then(()=>{$('rlMsg').textContent='Link copied'},()=>{});
+};
+const leave=then=>{addEventListener('popstate',()=>setTimeout(then,0),{once:true});history.back()};
+$('rlHome').onclick=()=>leave(()=>navGo('home'));
+$('rlMe').onclick=()=>leave(openProfile);
+$('rlLike').onclick=()=>{
+  const v=R[cur];
+  if(!v)return;
+  const l=getLiked(),has=l.some(x=>x.videoId===v.videoId);
+  LS.set('sf_liked_songs',has?l.filter(x=>x.videoId!==v.videoId):[slim(v),...l]);
+  info();
+};
+})();
 </script>
 </body>
 </html>
