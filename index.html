@@ -7616,29 +7616,23 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 <script>
 (()=>{
 const box=$('reels'),stage=$('rlStage'),vid=$('rlVid');
-const QS=['hindi song shorts','bangla song shorts','hindi song status shorts','bangla gaan shorts'];
+const QS=['hindi song status #shorts','bangla song status #shorts','new hindi song #shorts','bangla gaan #shorts','romantic song status #shorts','bangla sad song #shorts'];
 const MUSIC=/song|status|music|lyric|lofi|gaan|gana|গান|স্ট্যাটাস|गान|गीत|स्टेटस/i;
 const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
-const KEY='sf_reels_v3',R=[],ids=new Set();
+const KEY='sf_reels_v4',R=[],ids=new Set();
 let cur=0,open=false,busy=false,turn=Math.floor(Math.random()*QS.length),rp=null,ready=false,shown='',loadT=0,timer=0,y0=null,dy=0,t0=0,moving=false,slides=[];
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
 const norm=t=>String(t||'').toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu,' ').trim();
 const used=new Set();
-/* seed = a song from this app: the short must carry that song's name */
-const add=(list,seed)=>list.forEach(v=>{
-  const t=v.title||'',d=v.lengthSeconds,all=t+' '+(v.author||'');
-  if(!v.videoId||ids.has(v.videoId)||!(d>=5&&d<=61)||BAD.test(all)||OTHER.test(all))return;
-  if(seed){
-    const w=songKey(seed).split(' ').filter(x=>x.length>2),n=norm(t);
-    if(!w.length||w.filter(x=>n.includes(x)).length<Math.ceil(w.length*.6))return;
-  }else if(!MUSIC.test(t))return;
+const TAG=/#\s?shorts?\b/i;
+let seen=0,failed=0;
+/* Shorts in search results often carry no length, so 0 is allowed (play stops at 60s) */
+const maybe=v=>v&&v.videoId&&!ids.has(v.videoId)&&(!v.lengthSeconds||v.lengthSeconds<=61);
+function add(v){
+  const all=(v.title||'')+' '+(v.author||'');
+  if(ids.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
   ids.add(v.videoId);R.push(v);
-});
-function seeds(){
-  const all=[...D.home.videos,...getLiked(),...getHist()].filter(v=>v&&v.videoId&&!v.local&&!used.has(v.videoId)&&!notForAll(v));
-  const pick=shuffle(all).slice(0,4);
-  pick.forEach(v=>used.add(v.videoId));
-  return pick;
+  render();if(!shown)load();
 }
 const isShort=id=>new Promise(done=>{
   const im=new Image(),t=setTimeout(()=>done(false),4000);
@@ -7646,31 +7640,36 @@ const isShort=id=>new Promise(done=>{
   im.onerror=()=>{clearTimeout(t);done(false)};
   im.src=`https://i.ytimg.com/vi/${id}/oardefault.jpg`;
 });
+async function search(q){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
+  try{
+    const res=await fetchSongs(q,1,ctl,true);
+    if(!res){failed++;return}
+    seen+=res.length;
+    await Promise.all(res.filter(maybe).map(async v=>{
+      if((TAG.test(v.title||'')||await isShort(v.videoId))&&open)add(v);
+    }));
+  }catch(e){failed++}finally{clearTimeout(t)}
+}
+function seeds(){
+  const all=[...D.home.videos,...getLiked(),...getHist()].filter(v=>v&&v.videoId&&!v.local&&!used.has(v.videoId)&&!notForAll(v));
+  const pick=shuffle(all).slice(0,2);
+  pick.forEach(v=>used.add(v.videoId));
+  return pick.map(v=>`${songKey(v)} song #shorts`.slice(0,150));
+}
 async function more(){
   if(busy||!open)return;
   busy=true;
-  if(!R.length)$('rlMsg').textContent='Loading songs…';
-  let list=seeds();
-  const own=list.length>0;
-  if(!own){list=[QS[turn%QS.length],QS[(turn+1)%QS.length]];turn+=2}
   const before=R.length;
-  await Promise.all(list.map(async x=>{
-    const q=own?`${songKey(x)} ${x.author||''} shorts`.slice(0,150):x;
-    const res=await fetchSongs(q,1,new AbortController(),true);
-    const short=(res||[]).filter(v=>v.lengthSeconds>=5&&v.lengthSeconds<=61);
-    const tall=await Promise.all(short.map(v=>isShort(v.videoId)));
-    const n=R.length;
-    add(short.filter((v,i)=>tall[i]),own?x:null);
-    /* show the first result without waiting for the other searches */
-    if(open&&R.length>n){render();if(!shown)load()}
-  }));
+  if(!R.length){seen=failed=0;$('rlMsg').textContent='Loading songs…'}
+  for(let round=0;round<3&&open&&R.length===before;round++){
+    const list=[QS[turn%QS.length],QS[(turn+1)%QS.length],...seeds()];turn+=2;
+    await Promise.all(list.map(search));
+  }
   busy=false;
   if(R.length>before)LS.set(KEY,R.slice(-40));
   if(!open)return;
-  if(!R.length){
-    if(own&&used.size<24)return more();
-    $('rlMsg').textContent='No song shorts could be loaded. Check your internet and open Reels again.';
-  }else $('rlMsg').textContent='';
+  $('rlMsg').textContent=R.length?'':seen?`Checked ${seen} videos, found no song Shorts.`:`Search did not answer (${failed} failed). Check your internet and open Reels again.`;
 }
 function place(off,anim){
   [...slides,vid].forEach(d=>{
@@ -7739,7 +7738,8 @@ const playingNow=()=>ready&&rp.getPlayerState()===YT.PlayerState.PLAYING;
 function flip(){if(ready)playingNow()?rp.pauseVideo():rp.playVideo()}
 function sync(){
   pauseAny();
-  const d=ready?rp.getDuration()||0:0;
+  const d=ready?Math.min(rp.getDuration()||0,60):0;
+  if(open&&!moving&&y0===null&&playingNow()&&rp.getCurrentTime()>=60){R[cur+1]?go(1):rp.seekTo(0,true)}
   $('rlBar').style.transform=`scaleX(${d>0?Math.min(1,rp.getCurrentTime()/d):0})`;
 }
 function close(){
