@@ -10,11 +10,16 @@ import yt_dlp
 LOG = logging.getLogger("soundflow-shorts")
 
 # YouTube hashtag pages, "Shorts" tab: real YouTube Shorts only (not normal videos)
-TAGS = [
-    "hindisong", "bollywoodsong", "hindisongs", "arijitsingh", "romanticsong", "sadsong",
-    "punjabisong", "lofisong", "newsong", "songstatus", "banglasong", "banglagaan",
-    "bengalisong", "bangla", "banglastatus", "bollywood", "hindistatus", "lovesong",
-    "atifaslam", "jubinnautiyal", "shreyaghoshal", "arrahman", "kksongs", "bengalistatus",
+# Bangladeshi / Bangla songs and Indian songs (Hindi, Punjabi, Bangla, ...) are mixed equally
+TAGS_BD = [
+    "banglasong", "banglagaan", "bengalisong", "bangladeshisong", "bdsong", "banglanewsong",
+    "banglasadsong", "banglalovesong", "banglastatus", "bengalistatus", "arfinrumey",
+    "imranmahmud", "minarrahman", "habibwahid", "tahsan", "jisanrahmani", "bangladeshisongs",
+]
+TAGS_IN = [
+    "hindisong", "bollywoodsong", "punjabisong", "arijitsingh", "romanticsong", "sadsong",
+    "lofisong", "songstatus", "hindistatus", "atifaslam", "jubinnautiyal", "shreyaghoshal",
+    "arrahman", "kksongs", "tamilsong", "southsong", "bhojpurisong", "indiansong",
 ]
 BAD = re.compile(
     r"comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|"
@@ -82,8 +87,8 @@ class handler(BaseHTTPRequestHandler):
         except ValueError:
             seed = 0
         rnd = random.Random(seed)
-        tags = rnd.sample(TAGS, 3)
-        with ThreadPoolExecutor(max_workers=3) as ex:
+        tags = rnd.sample(TAGS_BD, 2) + rnd.sample(TAGS_IN, 2)
+        with ThreadPoolExecutor(max_workers=4) as ex:
             lists = list(ex.map(fetch_tag, tags))
         seen, items = set(), []
         for lst in lists:
@@ -92,4 +97,4 @@ class handler(BaseHTTPRequestHandler):
                     seen.add(v["videoId"])
                     items.append(v)
         rnd.shuffle(items)
-        json_response(self, 200, {"items": items[:40]})
+        json_response(self, 200, {"items": items[:48]})
