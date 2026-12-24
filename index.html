@@ -7610,20 +7610,29 @@ const box=$('reels'),stage=$('rlStage'),vid=$('rlVid');
 const QS=['hindi song status shorts','bangla song status shorts','whatsapp status song','new hindi song shorts','bangla gaan shorts','romantic song status shorts','sad song status bangla','lofi song status'];
 const MUSIC=/song|status|music|lyric|lofi|gaan|gana|গান|স্ট্যাটাস|गान|गीत|स्टेटस/i;
 const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
-const KEY='sf_reels_v1',R=[],ids=new Set();
+const KEY='sf_reels_v2',R=[],ids=new Set();
 let cur=0,open=false,busy=false,turn=Math.floor(Math.random()*QS.length),rp=null,ready=false,shown='',loadT=0,timer=0,y0=null,dy=0,t0=0,moving=false,slides=[];
 const add=list=>list.forEach(v=>{
   const t=v.title||'',d=v.lengthSeconds;
-  if(v.videoId&&!ids.has(v.videoId)&&d>=5&&d<=61&&MUSIC.test(t)&&!BAD.test(t+' '+(v.author||''))){ids.add(v.videoId);R.push(v)}
+  if(v.videoId&&!ids.has(v.videoId)&&(v.short?!BAD.test(t+' '+(v.author||'')):(d>=5&&d<=61&&MUSIC.test(t)&&!BAD.test(t+' '+(v.author||''))))){ids.add(v.videoId);R.push(v)}
 });
 async function more(){
   if(busy||!open)return;
   busy=true;
   if(!R.length)$('rlMsg').textContent='Loading songs…';
   const n=turn,pg=1+Math.floor(n/QS.length)%3;turn+=2;
-  const res=await Promise.all([n,n+1].map(i=>fetchSongs(QS[i%QS.length],pg,new AbortController(),true)));
+  let got=[];
+  try{
+    const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),20000);
+    const r=await fetch('/api/shorts?n='+(Date.now()%100000+n),{signal:ac.signal});clearTimeout(tm);
+    if(r.ok){const j=await r.json();got=(j.items||[])}
+  }catch(e){console.warn('shorts api',e)}
+  if(!got.length){
+    const res=await Promise.all([n,n+1].map(i=>fetchSongs(QS[i%QS.length],pg,new AbortController(),true)));
+    got=shuffle(res.flatMap(r=>r||[]));
+  }
   busy=false;
-  const before=R.length,got=shuffle(res.flatMap(r=>r||[]));
+  const before=R.length;
   add(got);
   if(got.length)LS.set(KEY,R.slice(-40));
   if(!open)return;
