@@ -7662,9 +7662,10 @@ async function more(){
   busy=true;
   const before=R.length;
   if(!R.length){seen=failed=0;$('rlMsg').textContent='Loading songs…'}
-  for(let round=0;round<3&&open&&R.length===before;round++){
+  for(let round=0;round<4&&open&&R.length-cur<20;round++){
     const list=[QS[turn%QS.length],QS[(turn+1)%QS.length],...seeds()];turn+=2;
     await Promise.all(list.map(search));
+    if(R.length>before)LS.set(KEY,R.slice(-40));
   }
   busy=false;
   if(R.length>before)LS.set(KEY,R.slice(-40));
@@ -7720,9 +7721,11 @@ function load(){
   rp.loadVideoById(v.videoId);
   clearTimeout(loadT);
   loadT=setTimeout(()=>{
-    if(open&&rp.getPlayerState()!==YT.PlayerState.PLAYING){vid.classList.add('tapme');$('rlMsg').textContent='Tap the video to start'}
-  },3000);
-  if(R.length-cur<6)more();
+    const st=rp.getPlayerState();
+    if(open&&st!==YT.PlayerState.PLAYING&&st!==YT.PlayerState.BUFFERING){vid.classList.add('tapme');$('rlMsg').textContent='Tap the video to start'}
+  },5000);
+  if(R.length-cur<20)more();
+  R.slice(cur+2,cur+15).forEach(x=>{new Image().src=`https://i.ytimg.com/vi/${x.videoId}/oardefault.jpg`});
 }
 function go(dir){
   if(moving)return;
