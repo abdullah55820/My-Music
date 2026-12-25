@@ -7577,7 +7577,7 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 #rlFeed{touch-action:none;position:absolute;inset:0;overflow:hidden;overscroll-behavior:none}#rlTrack{position:absolute;left:0;right:0;top:0;height:100%;will-change:transform}
 #rlFeed::-webkit-scrollbar{display:none}
 .rls{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
-.rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
+.rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.4);transform:scale(1.1)}
 .rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
 .rls iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:transparent;opacity:0}.rls iframe.ok,.rls iframe.manual{opacity:1}.rls.manual .tap{display:none}.rls iframe.manual{pointer-events:auto;clip-path:inset(36% 22% 36% 22%)}
@@ -7655,6 +7655,9 @@ async function more(){
 function addSlide(v,i){
   const d=document.createElement('div');d.className='rls';
   d.innerHTML=`<div class="bg" style="background-image:url('${esc(thumb(v.videoId))}')"></div><div class="fr"><img class="th" src="${esc(thumb(v.videoId))}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
+  {const im=d.querySelector('img.th'),bg=d.querySelector('.bg');
+   im.onload=()=>{if(im.naturalWidth<=120&&!im.dataset.f){im.dataset.f=1;const u=`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;im.src=u;bg.style.backgroundImage=`url('${u}')`}};
+   im.onerror=()=>{im.style.visibility='hidden'}}
   d.querySelector('.tap').onclick=()=>{
     if(!ready||i!==cur)return;
     const s=rp.getPlayerState();
