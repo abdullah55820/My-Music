@@ -7592,8 +7592,9 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 #rlTop h2{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
 .rlbtn{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
 .rlbtn svg{width:22px;height:22px}
-#rlSide{position:absolute;z-index:5;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;gap:14px}
+#rlVidx{position:absolute;z-index:5;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;gap:14px}
 #rlSnd.on .off{display:none}#rlSnd:not(.on) .on{display:none}
+#rlVid{position:absolute;z-index:1;top:0;bottom:0;left:0;right:0;pointer-events:none;opacity:0;transition:opacity .18s;background:#000;overflow:hidden}#rlVid.on{opacity:1}#rlVid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}@media(min-width:768px){#rlVid{left:calc(50% - 230px);right:calc(50% - 230px)}}
 #rlBar{position:absolute;z-index:5;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}
 #rlBar i{display:block;height:100%;width:0;background:#fff}
 #rlMsg2{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;font-size:15px;opacity:.85;pointer-events:none}
@@ -7601,87 +7602,115 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 </style>
 <div id="rl" hidden role="dialog" aria-modal="true" aria-label="Reels">
   <div id="rlFeed"></div>
+  <div id="rlVid"><div id="rlYT"></div></div>
   <div id="rlTop"><button class="rlbtn" id="rlX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button><h2>Reels</h2><span style="width:42px"></span></div>
-  <div id="rlSide"><button class="rlbtn" id="rlSnd" aria-label="Sound"><svg class="on" viewBox="0 0 24 24" fill="currentColor"><path d="M4 9v6h4l5 4V5L8 9H4Zm11.5 3a4.5 4.5 0 0 0-2-3.7v7.4a4.5 4.5 0 0 0 2-3.7Z"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9H4Z" fill="currentColor"/><path d="m17 9 5 6m0-6-5 6"/></svg></button></div>
   <div id="rlMsg2"></div>
   <div id="rlBar"><i></i></div>
 </div>
 <script>
 (()=>{
-const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),snd=document.getElementById('rlSnd');
-let R=[],ids=new Set(),cur=-1,busy=false,open=false,playing=false,wantSound=true,fr=null,watch=0,turn=Math.floor(Math.random()*1000);
-const esc=s=>String(s||'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const send=c=>{try{fr&&fr.contentWindow.postMessage(c,'*')}catch(e){}};
-async function more(){
-  if(busy)return;busy=true;
-  if(!R.length)msg.textContent='Loading…';
+const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
+const QS=['hindi song status #shorts','bangla song status #shorts','new hindi song #shorts','bangla gaan #shorts','romantic song status #shorts','bangla sad song #shorts','arijit singh song #shorts','bangla lofi song #shorts'];
+const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
+const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
+const TAG=/#\s?shorts?\b/i;
+let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
+const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const thumb=id=>`https://i.ytimg.com/vi/${id}/oardefault.jpg`;
+const isShort=id=>new Promise(done=>{
+  const im=new Image(),t=setTimeout(()=>done(false),4000);
+  im.onload=()=>{clearTimeout(t);done(im.naturalHeight>im.naturalWidth)};
+  im.onerror=()=>{clearTimeout(t);done(false)};
+  im.src=thumb(id);
+});
+const maybe=v=>v&&v.videoId&&!ids.has(v.videoId)&&(!v.lengthSeconds||v.lengthSeconds<=61);
+function add(v){
+  const all=(v.title||'')+' '+(v.author||'');
+  if(ids.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
+  ids.add(v.videoId);R.push(v);addSlide(v,R.length-1);
+  if(open&&cur<0)setCur(0);
+}
+async function search(q){
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
   try{
-    const ac=new AbortController(),t=setTimeout(()=>ac.abort(),15000);
-    const r=await fetch('/api/dm?n='+(Date.now()%100000+turn++),{signal:ac.signal});clearTimeout(t);
-    const j=await r.json();
-    (j.items||[]).forEach(v=>{if(ids.has(v.videoId))return;ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)});
-  }catch(e){}
+    const res=await fetchSongs(q,1,ctl,true);
+    if(!res)return;
+    await Promise.all(res.filter(maybe).map(async v=>{
+      if((TAG.test(v.title||'')||await isShort(v.videoId))&&open)add(v);
+    }));
+  }catch(e){}finally{clearTimeout(t)}
+}
+async function more(){
+  if(busy||!open)return;busy=true;
+  if(!R.length)msg.textContent='Loading…';
+  for(let r=0;r<3&&open&&R.length-Math.max(cur,0)<10;r++){
+    const l=[QS[turn%QS.length],QS[(turn+1)%QS.length]];turn+=2;
+    await Promise.all(l.map(search));
+  }
   busy=false;
   msg.textContent=R.length?'':'Could not load reels. Check internet and try again.';
-  if(open&&cur<0&&R.length)setCur(0);
 }
 function addSlide(v,i){
-  const d=document.createElement('div');d.className='rls';d.dataset.i=i;
-  d.innerHTML=`<div class="bg" style="background-image:url('${esc(v.thumb)}')"></div><div class="fr"><img class="th" src="${esc(v.thumb)}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
-  d.querySelector('.tap').onclick=()=>{if(i!==cur)return;if(playing){send('pause');playing=false;d.classList.add('paused')}else{send('play');d.classList.remove('paused')}};
+  const d=document.createElement('div');d.className='rls';
+  d.innerHTML=`<div class="bg" style="background-image:url('${esc(thumb(v.videoId))}')"></div><div class="fr"><img class="th" src="${esc(thumb(v.videoId))}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
+  d.querySelector('.tap').onclick=()=>{
+    if(!ready||i!==cur)return;
+    const s=rp.getPlayerState();
+    if(s===1){rp.pauseVideo();d.classList.add('paused')}else{rp.playVideo();d.classList.remove('paused')}
+  };
   feed.appendChild(d);
 }
+function makeP(){
+  if(rp)return;
+  if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
+  rp=new YT.Player('rlYT',{width:'100%',height:'100%',
+    playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0,loop:0},
+    events:{
+      onReady:()=>{ready=true;if(open)play()},
+      onStateChange:e=>{
+        if(!open){rp.stopVideo();return}
+        if(e.data===1){clearTimeout(watch);vl.classList.add('on');msg.textContent='';
+          const d=feed.children[cur];if(d)d.classList.remove('paused')}
+        if(e.data===0)next();
+      },
+      onError:()=>{if(open)next()}
+    }
+  });
+}
+function next(){const n=feed.children[cur+1];if(n)n.scrollIntoView({behavior:'smooth'})}
+function play(){
+  const v=R[cur];if(!open||!v||!ready)return;
+  shown=v.videoId;clearTimeout(watch);
+  rp.loadVideoById(v.videoId);
+  watch=setTimeout(()=>{if(open&&shown===v.videoId&&rp.getPlayerState()!==1){msg.textContent='Tap to play'}},4000);
+}
 function setCur(i){
-  if(i===cur||!R[i])return;
-  cur=i;playing=false;clearTimeout(watch);bar.style.width='0';
-  const d=feed.children[i];
-  if(fr){fr.remove();fr=null}
-  document.querySelectorAll('.rls.paused,.rls.manual').forEach(x=>x.classList.remove('paused','manual'));
-  start(d,R[i],wantSound);
-  if(R.length-i<6)more();
+  if(!R[i]||(i===cur&&vl.classList.contains('on')))return;
+  cur=i;vl.classList.remove('on');bar.style.width='0';msg.textContent='';
+  document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
+  if(ready)play();
+  if(R.length-i<8)more();
 }
-function start(d,v,sound,manual){
-  if(fr){fr.remove();fr=null}
-  fr=document.createElement('iframe');
-  fr.setAttribute('allow','autoplay; fullscreen');fr.setAttribute('playsinline','');
-  fr.src=`https://www.dailymotion.com/embed/video/${v.videoId.slice(3)}?autoplay=1&mute=${sound?0:1}&controls=${manual?1:0}&loop=0&ui-logo=0&ui-start-screen-info=0&sharing-enable=0&queue-enable=0&api=postMessage&id=rldm`;
-  if(manual){fr.className='manual';d.classList.add('manual')}
-  d.querySelector('.fr').appendChild(fr);
-  const idx=cur;
-  watch=setTimeout(()=>{
-    if(!open||playing||cur!==idx)return;
-    if(sound){wantSound=false;snd.classList.remove('on');start(d,v,false)}
-    else if(!manual){snd.classList.remove('on');wantSound=false;start(d,v,false,true)}
-  },3500);
-}
-addEventListener('message',e=>{
-  if(!open||!/dailymotion\.com$/.test(String(e.origin)))return;
-  const q=String(e.data||'');
-  if(/event=(playing|start|play|timeupdate|progress)\b/.test(q)){
-    playing=true;clearTimeout(watch);if(fr&&!fr.classList.contains('manual'))fr.classList.add('ok');
-    const d=feed.children[cur];if(d){d.classList.remove('paused');const th=d.querySelector('img.th');if(th)th.style.visibility='hidden'}
-    const m=q.match(/time=([\d.]+)/),dm=q.match(/duration=([\d.]+)/);
-    if(m&&dm&&+dm[1])bar.style.width=Math.min(100,m[1]/dm[1]*100)+'%';
-  }
-  if(/event=(video_end|end)\b/.test(q)){const n=feed.children[cur+1];if(n)n.scrollIntoView({behavior:'smooth'})}
-});
-let st=0;
-feed.addEventListener('scroll',()=>{clearTimeout(st);st=setTimeout(()=>{setCur(Math.round(feed.scrollTop/feed.clientHeight))},120)},{passive:true});
-snd.onclick=()=>{
-  wantSound=!wantSound;snd.classList.toggle('on',wantSound);
-  send(wantSound?'muted=false':'muted=true');send(wantSound?'volume=1':'volume=0');
-};
+feed.addEventListener('scroll',()=>{
+  const i=Math.round(feed.scrollTop/feed.clientHeight);
+  if(i!==cur&&vl.classList.contains('on')){vl.classList.remove('on');try{rp.pauseVideo()}catch(e){}}
+  clearTimeout(st);st=setTimeout(()=>setCur(Math.round(feed.scrollTop/feed.clientHeight)),90);
+},{passive:true});
 function close(){
-  open=false;rl.hidden=true;clearTimeout(watch);if(fr){fr.remove();fr=null}
-  feed.innerHTML='';R=[];ids=new Set();cur=-1;document.body.style.overflow='';
+  open=false;rl.hidden=true;clearTimeout(watch);clearInterval(tick);
+  try{rp&&rp.stopVideo()}catch(e){}
+  vl.classList.remove('on');feed.innerHTML='';R=[];ids=new Set();cur=-1;document.body.style.overflow='';
 }
 document.getElementById('rlX').onclick=close;
 addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
 window.openReels=()=>{
   try{pauseAny()}catch(e){}
   open=true;rl.hidden=false;document.body.style.overflow='hidden';
-  wantSound=true;snd.classList.add('on');
-  more();
+  makeP();more();
+  clearInterval(tick);tick=setInterval(()=>{
+    if(!open||!ready)return;
+    try{const d=rp.getDuration();if(d&&rp.getPlayerState()===1)bar.style.width=(rp.getCurrentTime()/d*100)+'%'}catch(e){}
+  },250);
 };
 })();
 </script>
