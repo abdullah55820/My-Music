@@ -7614,7 +7614,7 @@ const LANG=['hindi','bangla','bengali'];
 const KW=['song status','sad song','romantic song','love song','lofi song','new song','gaan','old song','status video','sad status','dj remix','whatsapp status','reels song','slowed reverb','mashup'];
 const ART=['arijit singh','atif aslam','jubin nautiyal','shreya ghoshal','kumar sanu','sonu nigam','neha kakkar','armaan malik','b praak','darshan raval','arman alif','habib wahid','tahsan','imran','minar','kazi shuvo','pritom hasan','anupam roy','jeet gannguli','ayub bachchu','james','nancy'];
 const QS=[];LANG.forEach(l=>KW.forEach(k=>QS.push(`${l} ${k} #shorts`)));ART.forEach(x=>QS.push(`${x} song #shorts`,`${x} status #shorts`));
-const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
+const BAD=/lyric|karaoke|full song|full video|official video|jukebox|comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
 const TAG=/#\s?shorts?\b/i;
 const KEY='sf_reels_yt2',SK='sf_reels_seen',TK='sf_reels_tried';
@@ -7645,7 +7645,7 @@ async function search(q,page){
     if(!res)return;
     await Promise.all(res.filter(maybe).map(async v=>{
       const pt=await isShort(v.videoId);
-      if((TAG.test(v.title||'')||pt)&&open){v.vert=pt;add(v)}
+      if(pt&&open){v.vert=true;add(v)}
     }));
   }catch(e){}finally{clearTimeout(t)}
 }
@@ -7681,7 +7681,7 @@ function makeP(){
   if(rp)return;
   if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
   rp=new YT.Player('rlYT',{width:'100%',height:'100%',
-    playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0,loop:0},
+    playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0,loop:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0},
     events:{
       onReady:()=>{ready=true;if(open)play()},
       onStateChange:e=>{
