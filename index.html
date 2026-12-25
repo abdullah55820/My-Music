@@ -7645,7 +7645,7 @@ async function search(q,page){
     if(!res)return;
     await Promise.all(res.filter(maybe).map(async v=>{
       const pt=await isShort(v.videoId);
-      if(pt&&open){v.vert=true;add(v)}
+      if((TAG.test(v.title||'')||pt)&&open){v.vert=pt;add(v)}
     }));
   }catch(e){}finally{clearTimeout(t)}
 }
