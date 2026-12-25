@@ -7610,11 +7610,17 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 <script>
 (()=>{
 const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),track=document.getElementById('rlTrack'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
-const QS=['hindi song status #shorts','bangla song status #shorts','new hindi song #shorts','bangla gaan #shorts','romantic song status #shorts','bangla sad song #shorts','arijit singh song #shorts','bangla lofi song #shorts'];
+const LANG=['hindi','bangla','bengali'];
+const KW=['song status','sad song','romantic song','love song','lofi song','new song','gaan','old song','status video','sad status','dj remix','whatsapp status','reels song','slowed reverb','mashup'];
+const ART=['arijit singh','atif aslam','jubin nautiyal','shreya ghoshal','kumar sanu','sonu nigam','neha kakkar','armaan malik','b praak','darshan raval','arman alif','habib wahid','tahsan','imran','minar','kazi shuvo','pritom hasan','anupam roy','jeet gannguli','ayub bachchu','james','nancy'];
+const QS=[];LANG.forEach(l=>KW.forEach(k=>QS.push(`${l} ${k} #shorts`)));ART.forEach(x=>QS.push(`${x} song #shorts`,`${x} status #shorts`));
 const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
 const TAG=/#\s?shorts?\b/i;
-const KEY='sf_reels_yt1';let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
+const KEY='sf_reels_yt2',SK='sf_reels_seen',TK='sf_reels_tried';
+let SEEN=new Set(LS.get(SK,[])),TRIED=new Set(LS.get(TK,[]));
+const saveSeen=()=>{try{LS.set(SK,[...SEEN].slice(-4000));LS.set(TK,[...TRIED].slice(-3000))}catch(e){}};
+let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
 const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const thumb=id=>`https://i.ytimg.com/vi/${id}/oardefault.jpg`;
@@ -7627,15 +7633,15 @@ const isShort=id=>new Promise(done=>{
 const maybe=v=>v&&v.videoId&&!ids.has(v.videoId)&&(!v.lengthSeconds||v.lengthSeconds<=61);
 function add(v){
   const all=(v.title||'')+' '+(v.author||'');
-  if(ids.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
+  if(ids.has(v.videoId)||SEEN.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
   ids.add(v.videoId);R.push(v);addSlide(v,R.length-1);
   if(open&&cur<0)setCur(0);
-  try{LS.set(KEY,R.slice(-30).map(x=>({videoId:x.videoId,title:x.title,author:x.author,lengthSeconds:x.lengthSeconds})))}catch(e){}
+  saveQ();
 }
-async function search(q){
+async function search(q,page){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
   try{
-    const res=await fetchSongs(q,1,ctl,true);
+    const res=await fetchSongs(q,page,ctl,true);
     if(!res)return;
     await Promise.all(res.filter(maybe).map(async v=>{
       if((TAG.test(v.title||'')||await isShort(v.videoId))&&open)add(v);
@@ -7645,13 +7651,18 @@ async function search(q){
 async function more(){
   if(busy||!open)return;busy=true;
   if(!R.length)msg.textContent='Loading…';
-  for(let r=0;r<3&&open&&R.length-Math.max(cur,0)<10;r++){
-    const l=[QS[turn%QS.length],QS[(turn+1)%QS.length],QS[(turn+2)%QS.length],QS[(turn+3)%QS.length]];turn+=4;
-    await Promise.all(l.map(search));
+  for(let r=0;r<4&&open&&R.length-Math.max(cur,0)<12;r++){
+    let free=[];QS.forEach(q=>[1,2,3].forEach(p=>{if(!TRIED.has(q+'|'+p))free.push([q,p])}));
+    if(!free.length){TRIED=new Set();QS.forEach(q=>[1,2,3].forEach(p=>free.push([q,p])))}
+    const pick=shuf(free).slice(0,4);
+    pick.forEach(x=>TRIED.add(x[0]+'|'+x[1]));
+    await Promise.all(pick.map(x=>search(x[0],x[1])));
+    saveSeen();
   }
   busy=false;
   msg.textContent=R.length?'':'Could not load reels. Check internet and try again.';
 }
+function saveQ(){try{LS.set(KEY,R.slice(Math.max(cur,0)+1,Math.max(cur,0)+31).map(x=>({videoId:x.videoId,title:x.title,author:x.author,lengthSeconds:x.lengthSeconds})))}catch(e){}}
 function addSlide(v,i){
   const d=document.createElement('div');d.className='rls';
   d.innerHTML=`<div class="bg" style="background-image:url('${esc(thumb(v.videoId))}')"></div><div class="fr"><img class="th" src="${esc(thumb(v.videoId))}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
@@ -7691,11 +7702,11 @@ function play(){
 }
 function setCur(i){
   if(!R[i]||(i===cur&&vl.classList.contains('on')))return;
-  cur=i;vl.classList.remove('on');bar.style.width='0';msg.textContent='';
+  cur=i;SEEN.add(R[i].videoId);saveSeen();saveQ();vl.classList.remove('on');bar.style.width='0';msg.textContent='';
   document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
   place(true);
   if(ready)play();
-  if(R.length-i<8)more();
+  if(R.length-i<10)more();
 }
 let y0=null,dy=0,t0=0,hid=false;
 const H=()=>feed.clientHeight;
@@ -7734,7 +7745,7 @@ window.openReels=()=>{
   try{pauseAny()}catch(e){}
   open=true;rl.hidden=false;document.body.style.overflow='hidden';
   makeP();
-  try{shuf(LS.get(KEY,[])).forEach(v=>{if(v&&v.videoId&&!ids.has(v.videoId)){ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)}});if(R.length)setCur(0)}catch(e){}
+  try{shuf(LS.get(KEY,[])).forEach(v=>{if(v&&v.videoId&&!ids.has(v.videoId)&&!SEEN.has(v.videoId)){ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)}});if(R.length)setCur(0)}catch(e){}
   more();
   clearInterval(tick);tick=setInterval(()=>{
     if(!open||!ready)return;
