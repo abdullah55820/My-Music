@@ -7574,9 +7574,9 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 <style>
 #rl{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;font-family:inherit}
 #rl[hidden]{display:none}
-#rlFeed{touch-action:pan-y;position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#rlFeed{touch-action:none;position:absolute;inset:0;overflow:hidden;overscroll-behavior:none}#rlTrack{position:absolute;left:0;right:0;top:0;height:100%;will-change:transform}
 #rlFeed::-webkit-scrollbar{display:none}
-.rls{touch-action:pan-y;position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.rls{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
 .rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
 .rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
@@ -7601,7 +7601,7 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 @media(min-width:768px){.rls{max-width:460px;margin:0 auto}#rlFeed{background:#000}#rlSide{right:calc(50% - 230px + 12px)}}
 </style>
 <div id="rl" hidden role="dialog" aria-modal="true" aria-label="Reels">
-  <div id="rlFeed"></div>
+  <div id="rlFeed"><div id="rlTrack"></div></div>
   <div id="rlVid"><div id="rlYT"></div></div>
   <div id="rlTop"><button class="rlbtn" id="rlX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button><h2>Reels</h2><span style="width:42px"></span></div>
   <div id="rlMsg2"></div>
@@ -7609,7 +7609,7 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 </div>
 <script>
 (()=>{
-const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
+const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),track=document.getElementById('rlTrack'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
 const QS=['hindi song status #shorts','bangla song status #shorts','new hindi song #shorts','bangla gaan #shorts','romantic song status #shorts','bangla sad song #shorts','arijit singh song #shorts','bangla lofi song #shorts'];
 const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
@@ -7660,7 +7660,7 @@ function addSlide(v,i){
     const s=rp.getPlayerState();
     if(s===1){rp.pauseVideo();d.classList.add('paused')}else{rp.playVideo();d.classList.remove('paused')}
   };
-  feed.appendChild(d);
+  track.appendChild(d);
 }
 function makeP(){
   if(rp)return;
@@ -7672,14 +7672,14 @@ function makeP(){
       onStateChange:e=>{
         if(!open){rp.stopVideo();return}
         if(e.data===1){clearTimeout(watch);vl.classList.add('on');msg.textContent='';
-          const d=feed.children[cur];if(d)d.classList.remove('paused')}
+          const d=track.children[cur];if(d)d.classList.remove('paused')}
         if(e.data===0)next();
       },
       onError:()=>{if(open)next()}
     }
   });
 }
-function next(){const n=feed.children[cur+1];if(n)n.scrollIntoView({behavior:'smooth'})}
+function next(){if(R[cur+1])go(1)}
 function play(){
   const v=R[cur];if(!open||!v||!ready)return;
   shown=v.videoId;clearTimeout(watch);
@@ -7690,18 +7690,40 @@ function setCur(i){
   if(!R[i]||(i===cur&&vl.classList.contains('on')))return;
   cur=i;vl.classList.remove('on');bar.style.width='0';msg.textContent='';
   document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
+  place(true);
   if(ready)play();
   if(R.length-i<8)more();
 }
-feed.addEventListener('scroll',()=>{
-  const i=Math.round(feed.scrollTop/feed.clientHeight);
-  if(i!==cur&&vl.classList.contains('on')){vl.classList.remove('on');try{rp.pauseVideo()}catch(e){}}
-  clearTimeout(st);st=setTimeout(()=>setCur(Math.round(feed.scrollTop/feed.clientHeight)),90);
-},{passive:true});
+let y0=null,dy=0,t0=0,hid=false;
+const H=()=>feed.clientHeight;
+function place(anim){track.style.transition=anim?'transform .32s cubic-bezier(.22,.8,.24,1)':'none';track.style.transform=`translate3d(0,${-Math.max(cur,0)*H()+dy}px,0)`}
+function go(d){
+  const n=cur+d;dy=0;
+  if(!R[n]){place(true);if(hid){hid=false;vl.classList.add('on')}return}
+  hid=false;setCur(n);place(true);
+}
+feed.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;t0=Date.now();hid=false},{passive:true});
+feed.addEventListener('touchmove',e=>{
+  if(y0===null)return;
+  dy=e.touches[0].clientY-y0;
+  if((dy>0&&cur<=0)||(dy<0&&!R[cur+1]))dy/=3;
+  if(Math.abs(dy)>8&&!hid){hid=true;vl.classList.remove('on')}
+  e.preventDefault();place(false);
+},{passive:false});
+function endT(){
+  if(y0===null)return;y0=null;
+  const v=dy/Math.max(1,Date.now()-t0);
+  if((dy<-H()*.16||v<-.45)&&R[cur+1])go(1);
+  else if((dy>H()*.16||v>.45)&&cur>0)go(-1);
+  else{dy=0;place(true);if(hid){hid=false;vl.classList.add('on')}}
+}
+feed.addEventListener('touchend',endT);feed.addEventListener('touchcancel',endT);
+let wl=0;feed.addEventListener('wheel',e=>{e.preventDefault();if(Date.now()-wl<600||Math.abs(e.deltaY)<8)return;wl=Date.now();go(e.deltaY>0?1:-1)},{passive:false});
+addEventListener('resize',()=>{if(open)place(false)});
 function close(){
   open=false;rl.hidden=true;clearTimeout(watch);clearInterval(tick);
   try{rp&&rp.stopVideo()}catch(e){}
-  vl.classList.remove('on');feed.innerHTML='';R=[];ids=new Set();cur=-1;document.body.style.overflow='';
+  vl.classList.remove('on');track.innerHTML='';R=[];ids=new Set();cur=-1;dy=0;track.style.transform='';document.body.style.overflow='';
 }
 document.getElementById('rlX').onclick=close;
 addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
