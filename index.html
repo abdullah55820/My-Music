@@ -7609,11 +7609,11 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 </div>
 <script>
 (()=>{
-const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),track=document.getElementById('rlTrack'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
-const LANG=['hindi','bangla','bengali'];
-const KW=['song status','sad song','romantic song','love song','lofi song','new song','gaan','old song','status video','sad status','dj remix','whatsapp status','reels song','slowed reverb','mashup'];
-const ART=['arijit singh','atif aslam','jubin nautiyal','shreya ghoshal','kumar sanu','sonu nigam','neha kakkar','armaan malik','b praak','darshan raval','arman alif','habib wahid','tahsan','imran','minar','kazi shuvo','pritom hasan','anupam roy','jeet gannguli','ayub bachchu','james','nancy'];
-const QS=[];LANG.forEach(l=>KW.forEach(k=>QS.push(`${l} ${k} #shorts`)));ART.forEach(x=>QS.push(`${x} song #shorts`,`${x} status #shorts`));
+let vl=document.getElementById('rlVid');const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),track=document.getElementById('rlTrack'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i');
+const HI=['tum hi ho','kesariya','apna bana le','raataan lambiyan','tere vaste','chaleya','heeriye','satranga','phir aur kya chahiye','tujhe kitna chahne lage','agar tum saath ho','tere hawaale','khairiyat','channa mereya','kabira','ve kamleya','maan meri jaan','O maahi','Tera ban jaunga','Kaise hua','Hawayein','Zaalima','Sooraj dooba hai','Humsafar','Mast magan','Tum se hi','Ilahi','Phir bhi tumko chahunga','Dil diyan gallan','Tu hai kahan'];
+const BN=['bhalobashar moto','tumi jake bhalobasho','mon majhi re','amar vitor bahire','bangla sad song','bangla romantic song','bangla lofi song','bangla new song','bangladeshi song','bangla gaan','kolkata bangla song','bangla love song','bangla band song','bengali romantic song','bengali sad song','tahsan song','minar song','habib wahid song','anupam roy song','arijit singh bangla song','imran mahmudul song','kazi shuvo song','pritom hasan song','ayub bachchu song'];
+const ART=['arijit singh','atif aslam','jubin nautiyal','shreya ghoshal','kumar sanu','sonu nigam','neha kakkar','armaan malik','b praak','darshan raval','arman alif','udit narayan','alka yagnik','mohit chauhan','king hindi song','sachet parampara','vishal mishra','stebin ben'];
+const QS=[];[...HI,...BN].forEach(x=>QS.push(`${x} song status #shorts`,`${x} #shorts`));ART.forEach(x=>QS.push(`${x} song #shorts`,`${x} status #shorts`));
 const BAD=/lyric|karaoke|full song|full video|official video|jukebox|comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
 const TAG=/#\s?shorts?\b/i;
@@ -7636,6 +7636,7 @@ function add(v){
   if(ids.has(v.videoId)||SEEN.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
   ids.add(v.videoId);R.push(v);addSlide(v,R.length-1);
   if(open&&cur<0)setCur(0);
+  else if(open&&R.length-1===cur+1)setTimeout(warm,300);
   saveQ();
 }
 async function search(q,page){
@@ -7671,42 +7672,71 @@ function addSlide(v,i){
    im.onload=()=>{if(im.naturalWidth<=120&&!im.dataset.f){im.dataset.f=1;const u=`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;im.src=u;bg.style.backgroundImage=`url('${u}')`}};
    im.onerror=()=>{im.style.visibility='hidden'}}
   d.querySelector('.tap').onclick=()=>{
-    if(!ready||i!==cur)return;
-    const s=rp.getPlayerState();
-    if(s===1){rp.pauseVideo();d.classList.add('paused')}else{rp.playVideo();d.classList.remove('paused')}
+    const q=P[act];if(!q||!q.ready||i!==cur)return;
+    const s=q.rp.getPlayerState();
+    if(s===1){q.rp.pauseVideo();d.classList.add('paused')}else{q.rp.unMute();q.rp.playVideo();d.classList.remove('paused')}
   };
   track.appendChild(d);
 }
-function makeP(){
-  if(rp)return;
-  if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
-  rp=new YT.Player('rlYT',{width:'100%',height:'100%',
+const P=[];let act=0;
+function mk(vle,yid){
+  const p={vl:vle,id:yid,rp:null,ready:false,vid:null,pre:false};
+  p.rp=new YT.Player(yid,{width:'100%',height:'100%',
     playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0,loop:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0},
     events:{
-      onReady:()=>{ready=true;if(open)play()},
+      onReady:()=>{p.ready=true;if(open){if(p===P[act])play();else warm()}},
       onStateChange:e=>{
-        if(!open){rp.stopVideo();return}
-        if(e.data===1){clearTimeout(watch);vl.classList.add('on');msg.textContent='';
-          const d=track.children[cur];if(d)d.classList.remove('paused')}
-        if(e.data===0)next();
+        if(!open){try{p.rp.stopVideo()}catch(x){}return}
+        if(e.data===1){
+          if(p!==P[act]){if(p.pre){p.pre=false;p.warm=true;try{p.rp.pauseVideo()}catch(x){}}return}
+          p.pre=false;clearTimeout(watch);p.vl.classList.add('on');msg.textContent='';
+          const d=track.children[cur];if(d)d.classList.remove('paused');
+          setTimeout(warm,400);
+        }
+        if(e.data===0&&p===P[act])next();
       },
-      onError:()=>{if(open)next()}
+      onError:()=>{if(!open)return;if(p===P[act])next();else{p.vid=null;p.pre=false}}
     }
   });
+  return p;
+}
+function makeP(){
+  if(P.length)return;
+  if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
+  const v2=vl.cloneNode(true);v2.id='rlVid2';v2.querySelector('#rlClip').id='rlClip2';v2.querySelector('#rlYT').id='rlYT2';
+  vl.parentNode.insertBefore(v2,vl.nextSibling);
+  P.push(mk(vl,'rlYT'),mk(v2,'rlYT2'));
+}
+function warm(){
+  const n=R[cur+1];if(!open||!n||cur<0)return;
+  const q=P[1-act];if(!q||!q.ready||q.vid===n.videoId)return;
+  q.vid=n.videoId;q.pre=true;q.warm=false;q.vl.classList.remove('on');q.vl.classList.toggle('land',!n.vert);
+  try{q.rp.mute();q.rp.loadVideoById(n.videoId)}catch(e){q.vid=null;q.pre=false}
 }
 function next(){if(R[cur+1])go(1)}
 function play(){
-  const v=R[cur];if(!open||!v||!ready)return;
+  const v=R[cur];if(!open||!v||!P.length)return;
   shown=v.videoId;clearTimeout(watch);
-  rp.loadVideoById(v.videoId);
-  watch=setTimeout(()=>{if(open&&shown===v.videoId&&rp.getPlayerState()!==1){msg.textContent='Tap to play'}},4000);
+  const old=P[act],other=P[1-act];
+  if(other.vid===v.videoId&&other.ready){
+    old.vl.classList.remove('on');try{old.rp.pauseVideo()}catch(e){}
+    act=1-act;vl=P[act].vl;
+    const q=P[act];q.pre=false;q.vl.classList.toggle('land',!v.vert);
+    try{q.rp.unMute();q.rp.seekTo(0,true);q.rp.playVideo()}catch(e){}
+  }else if(old.ready){
+    other.vid=null;other.pre=false;try{other.rp.pauseVideo()}catch(e){}other.vl.classList.remove('on');
+    old.vid=v.videoId;old.vl.classList.toggle('land',!v.vert);
+    try{old.rp.unMute();old.rp.loadVideoById(v.videoId)}catch(e){}
+  }
+  const q=P[act];
+  watch=setTimeout(()=>{if(open&&shown===v.videoId){try{if(q.rp.getPlayerState()!==1)msg.textContent='Tap to play'}catch(e){}}},4000);
 }
 function setCur(i){
   if(!R[i]||(i===cur&&vl.classList.contains('on')))return;
-  cur=i;vl.classList.toggle('land',!R[i].vert);SEEN.add(R[i].videoId);saveSeen();saveQ();vl.classList.remove('on');bar.style.width='0';msg.textContent='';
+  cur=i;SEEN.add(R[i].videoId);saveSeen();saveQ();vl.classList.remove('on');bar.style.width='0';msg.textContent='';
   document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
   place(true);
-  if(ready)play();
+  play();
   if(R.length-i<10)more();
 }
 let y0=null,dy=0,t0=0,hid=false;
@@ -7737,7 +7767,7 @@ let wl=0;feed.addEventListener('wheel',e=>{e.preventDefault();if(Date.now()-wl<6
 addEventListener('resize',()=>{if(open)place(false)});
 function close(){
   open=false;rl.hidden=true;clearTimeout(watch);clearInterval(tick);
-  try{rp&&rp.stopVideo()}catch(e){}
+  P.forEach(p=>{try{p.rp.stopVideo()}catch(e){}p.vid=null;p.pre=false;p.vl.classList.remove('on')});
   vl.classList.remove('on');track.innerHTML='';R=[];ids=new Set();cur=-1;dy=0;track.style.transform='';document.body.style.overflow='';
 }
 document.getElementById('rlX').onclick=close;
@@ -7749,8 +7779,8 @@ window.openReels=()=>{
   try{shuf(LS.get(KEY,[])).forEach(v=>{if(v&&v.videoId&&!ids.has(v.videoId)&&!SEEN.has(v.videoId)){ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)}});if(R.length)setCur(0)}catch(e){}
   more();
   clearInterval(tick);tick=setInterval(()=>{
-    if(!open||!ready)return;
-    try{const d=rp.getDuration();if(d&&rp.getPlayerState()===1)bar.style.width=(rp.getCurrentTime()/d*100)+'%'}catch(e){}
+    const q=P[act];if(!open||!q||!q.ready)return;
+    try{const d=q.rp.getDuration();if(d&&q.rp.getPlayerState()===1)bar.style.width=(q.rp.getCurrentTime()/d*100)+'%'}catch(e){}
   },250);
 };
 })();
