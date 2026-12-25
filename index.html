@@ -7577,7 +7577,7 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 #rlFeed{touch-action:none;position:absolute;inset:0;overflow:hidden;overscroll-behavior:none}#rlTrack{position:absolute;left:0;right:0;top:0;height:100%;will-change:transform}
 #rlFeed::-webkit-scrollbar{display:none}
 .rls{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
-.rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.4);transform:scale(1.1)}
+.rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(30px) brightness(.75) saturate(1.2);transform:scale(1.1)}
 .rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
 .rls iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:transparent;opacity:0}.rls iframe.ok,.rls iframe.manual{opacity:1}.rls.manual .tap{display:none}.rls iframe.manual{pointer-events:auto;clip-path:inset(36% 22% 36% 22%)}
@@ -7594,7 +7594,7 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 .rlbtn svg{width:22px;height:22px}
 #rlVidx{position:absolute;z-index:5;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;gap:14px}
 #rlSnd.on .off{display:none}#rlSnd:not(.on) .on{display:none}
-#rlVid{position:absolute;z-index:1;top:0;bottom:0;left:0;right:0;pointer-events:none;opacity:0;transition:opacity .18s;background:#000;overflow:hidden}#rlVid.on{opacity:1}#rlVid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}@media(min-width:768px){#rlVid{left:calc(50% - 230px);right:calc(50% - 230px)}}
+#rlVid{position:absolute;z-index:1;top:0;bottom:0;left:0;right:0;pointer-events:none;opacity:0;transition:opacity .18s;background:transparent;overflow:hidden}#rlVid.on{opacity:1}#rlVid.land iframe{bottom:auto;top:50%;height:auto;width:100%;min-width:0;aspect-ratio:16/9;transform:translateY(-50%);left:0}#rlVid iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}@media(min-width:768px){#rlVid{left:calc(50% - 230px);right:calc(50% - 230px)}}
 #rlBar{position:absolute;z-index:5;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}
 #rlBar i{display:block;height:100%;width:0;background:#fff}
 #rlMsg2{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;font-size:15px;opacity:.85;pointer-events:none}
@@ -7644,7 +7644,8 @@ async function search(q,page){
     const res=await fetchSongs(q,page,ctl,true);
     if(!res)return;
     await Promise.all(res.filter(maybe).map(async v=>{
-      if((TAG.test(v.title||'')||await isShort(v.videoId))&&open)add(v);
+      const pt=await isShort(v.videoId);
+      if((TAG.test(v.title||'')||pt)&&open){v.vert=pt;add(v)}
     }));
   }catch(e){}finally{clearTimeout(t)}
 }
@@ -7662,7 +7663,7 @@ async function more(){
   busy=false;
   msg.textContent=R.length?'':'Could not load reels. Check internet and try again.';
 }
-function saveQ(){try{LS.set(KEY,R.slice(Math.max(cur,0)+1,Math.max(cur,0)+31).map(x=>({videoId:x.videoId,title:x.title,author:x.author,lengthSeconds:x.lengthSeconds})))}catch(e){}}
+function saveQ(){try{LS.set(KEY,R.slice(Math.max(cur,0)+1,Math.max(cur,0)+31).map(x=>({videoId:x.videoId,title:x.title,author:x.author,lengthSeconds:x.lengthSeconds,vert:x.vert})))}catch(e){}}
 function addSlide(v,i){
   const d=document.createElement('div');d.className='rls';
   d.innerHTML=`<div class="bg" style="background-image:url('${esc(thumb(v.videoId))}')"></div><div class="fr"><img class="th" src="${esc(thumb(v.videoId))}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
@@ -7702,7 +7703,7 @@ function play(){
 }
 function setCur(i){
   if(!R[i]||(i===cur&&vl.classList.contains('on')))return;
-  cur=i;SEEN.add(R[i].videoId);saveSeen();saveQ();vl.classList.remove('on');bar.style.width='0';msg.textContent='';
+  cur=i;vl.classList.toggle('land',!R[i].vert);SEEN.add(R[i].videoId);saveSeen();saveQ();vl.classList.remove('on');bar.style.width='0';msg.textContent='';
   document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
   place(true);
   if(ready)play();
