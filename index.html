@@ -7574,9 +7574,9 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 <style>
 #rl{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;font-family:inherit}
 #rl[hidden]{display:none}
-#rlFeed{position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+#rlFeed{touch-action:pan-y;position:absolute;inset:0;overflow-y:scroll;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 #rlFeed::-webkit-scrollbar{display:none}
-.rls{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
+.rls{touch-action:pan-y;position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
 .rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(28px) brightness(.55);transform:scale(1.1)}
 .rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
 .rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
@@ -7614,7 +7614,8 @@ const QS=['hindi song status #shorts','bangla song status #shorts','new hindi so
 const BAD=/comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
 const TAG=/#\s?shorts?\b/i;
-let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
+const KEY='sf_reels_yt1';let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
+const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
 const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const thumb=id=>`https://i.ytimg.com/vi/${id}/oardefault.jpg`;
 const isShort=id=>new Promise(done=>{
@@ -7629,6 +7630,7 @@ function add(v){
   if(ids.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
   ids.add(v.videoId);R.push(v);addSlide(v,R.length-1);
   if(open&&cur<0)setCur(0);
+  try{LS.set(KEY,R.slice(-30).map(x=>({videoId:x.videoId,title:x.title,author:x.author,lengthSeconds:x.lengthSeconds})))}catch(e){}
 }
 async function search(q){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
@@ -7644,7 +7646,7 @@ async function more(){
   if(busy||!open)return;busy=true;
   if(!R.length)msg.textContent='Loading…';
   for(let r=0;r<3&&open&&R.length-Math.max(cur,0)<10;r++){
-    const l=[QS[turn%QS.length],QS[(turn+1)%QS.length]];turn+=2;
+    const l=[QS[turn%QS.length],QS[(turn+1)%QS.length],QS[(turn+2)%QS.length],QS[(turn+3)%QS.length]];turn+=4;
     await Promise.all(l.map(search));
   }
   busy=false;
@@ -7706,7 +7708,9 @@ addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
 window.openReels=()=>{
   try{pauseAny()}catch(e){}
   open=true;rl.hidden=false;document.body.style.overflow='hidden';
-  makeP();more();
+  makeP();
+  try{shuf(LS.get(KEY,[])).forEach(v=>{if(v&&v.videoId&&!ids.has(v.videoId)){ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)}});if(R.length)setCur(0)}catch(e){}
+  more();
   clearInterval(tick);tick=setInterval(()=>{
     if(!open||!ready)return;
     try{const d=rp.getDuration();if(d&&rp.getPlayerState()===1)bar.style.width=(rp.getCurrentTime()/d*100)+'%'}catch(e){}
