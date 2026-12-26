@@ -5181,7 +5181,7 @@ const ARTISTS=[
  {n:'Kazi Shuvo',r:'Singer · Composer',w:'Kazi Shuvo singer',q:['Kazi Shuvo songs', 'Kazi Shuvo hits', 'Kazi Shuvo bangla songs', 'Kazi Shuvo new song']},
  {n:'Hridoy Khan',r:'Singer',w:'Hridoy Khan singer',q:['Hridoy Khan songs','Hridoy Khan bangla songs','Hridoy Khan hits','Hridoy Khan new song']},
  {n:'Guru Randhawa',r:'Singer',w:'Guru Randhawa singer',q:['Guru Randhawa songs','Guru Randhawa hits','Guru Randhawa new song','Guru Randhawa live']},
- {n:'Dev',r:'Actor',w:'Dev Bengali actor Kolkata'}
+ {n:'Dev',r:'Actor',w:'Dev Bengali actor Kolkata',s:'dev kolkata song'}
 ];
 const getFavArt=()=>LS.get('sf_fav_art',[]);
 let avOpen=false,avSkip=false,avA=null,avTheme='',avReturnTab='artists';
@@ -5277,7 +5277,8 @@ function arTasks(a){
   const blocked=/\b(live|concert|interview|podcast|reaction|review|behind the scenes|press meet)\b/i;
   /* the songs come from the artist's own YouTube Music page: no keyword searches */
   const T=[];
-  [1,2,3,4].forEach(pg=>T.push(['@artist:'+(a.w||a.n),pg]));
+  if(a.s)[1,2,3,4].forEach(pg=>T.push([a.s,pg]));
+  else [1,2,3,4].forEach(pg=>T.push(['@artist:'+(a.w||a.n),pg]));
   return T;
 }
 /* An artist's loaded songs are kept in memory while the app stays open, so going back and
