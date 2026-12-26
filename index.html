@@ -923,6 +923,16 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 /* song lists: flat rows, no glass */
 :root[data-pstyle=ytm] .grid .card.g{background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] .thumb{border-radius:4px}
+/* search page: recent searches as rows + Browse all tiles */
+:root[data-pstyle=ytm] #recent{display:block;margin:0 0 8px}
+:root[data-pstyle=ytm] #recent .chip{display:flex;align-items:center;gap:16px;width:100%;background:none!important;border:0!important;border-radius:0;padding:13px 2px;font-size:16px;font-weight:400;color:var(--text);text-align:left;box-shadow:none!important}
+:root[data-pstyle=ytm] #recent .chip::before{content:"";width:22px;height:22px;flex:none;background:var(--muted);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>") center/contain no-repeat}
+:root[data-pstyle=ytm] #recent .chip .x{margin-left:auto;font-size:24px;color:var(--muted);padding:0 6px}
+#browseAll[hidden]{display:none}
+#browseAll h3{font-size:19px;font-weight:700;margin:14px 0 12px}
+#browseGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#browseGrid button{height:74px;border:0;border-radius:8px;color:#fff;font-size:16px;font-weight:700;text-align:left;padding:12px;display:flex;align-items:flex-end;position:relative;overflow:hidden;cursor:pointer}
+#browseGrid button::after{content:"";position:absolute;right:-14px;top:-14px;width:54px;height:54px;border-radius:12px;background:rgba(255,255,255,.18);transform:rotate(22deg)}
 /* bottom bar */
 :root[data-pstyle=ytm] .nav.g{left:0;right:0;margin:0;width:100%;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding:4px 6px env(safe-area-inset-bottom);gap:0;border-radius:0;background:var(--surface);border:0;border-top:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] .nb{height:52px;border-radius:0;background:none!important;box-shadow:none!important;color:var(--muted)}
@@ -1240,6 +1250,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       </button>
     </form>
     <div class="chips" id="recent" hidden></div>
+    <div id="browseAll"><h3>Browse all</h3><div id="browseGrid"></div></div>
     <div class="section" id="searchHeading" hidden>
       <span class="pill g"><h2>Results</h2></span>
       <span class="status g" id="searchStatus">Search songs</span>
@@ -3083,11 +3094,11 @@ function syncVideo(){
   if(!show&&miniShow){
     const t=$('mThumb').getBoundingClientRect();
     if(t.width>4){
-      const w=t.width,h=Math.round(w*9/16);
-      box.style.transform='';box.style.background='transparent';box.style.right='auto';box.style.bottom='auto';
-      box.style.left=t.left+'px';box.style.top=(t.top+(t.height-h)/2)+'px';box.style.width=w+'px';box.style.height=h+'px';
-      box.style.borderRadius='6px';box.style.pointerEvents='none';box.classList.add('vid');
-      ytFrame(w/1920);$('yfs').hidden=true;
+      const w=t.width,h=t.height,vh=Math.round(w*9/16);
+      box.style.transform='';box.style.background='#000';box.style.right='auto';box.style.bottom='auto';
+      box.style.left=t.left+'px';box.style.top=t.top+'px';box.style.width=w+'px';box.style.height=h+'px';
+      box.style.borderRadius='4px';box.style.pointerEvents='none';box.classList.add('vid');
+      ytFrame(w/1920);{const f=box.querySelector('iframe');if(f)f.style.top=Math.round((h-vh)/2)+'px'}$('yfs').hidden=true;
       return;
     }
   }
@@ -5962,7 +5973,11 @@ function renderRecent(){
   });
   syncClr();
 }
+const BROWSE=[['Bangla hits','bangla hit songs',210],['Hindi romantic','hindi romantic songs',340],['Sad songs','sad songs hindi bangla',250],['Lofi chill','lofi chill songs',165],['Party','party dance songs hindi',20],['Old is gold','old hindi songs',35],['Workout','workout songs',130],['Rain songs','rain songs hindi bangla',195],['Arijit Singh','arijit singh songs',290],['Bangla band','bangla band songs',5],['Devotional','devotional songs',48],['Retro bollywood','retro bollywood songs',310]];
+(function(){const g=$('browseGrid');BROWSE.forEach(([n,t,h])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.style.background='hsl('+h+',55%,34%)';b.onclick=()=>doSearch(t);g.appendChild(b)})})();
+const syncBrowse=()=>{$('browseAll').hidden=!$('searchGrid').hidden||!!q.value.trim()};
 function syncClr(){
+  syncBrowse();
   const has=!!q.value;
   $('clearQ').hidden=!has;
   $('clearRecent').hidden=has||!getRecent().length;
@@ -5987,7 +6002,7 @@ function doSearch(term){
   $('searchMore').hidden=true;
 
   saveRecent(term);
-  $('recent').hidden=true;
+  $('recent').hidden=true;$('browseAll').hidden=true;
   loadSearch(term,1,false);
 }
 
