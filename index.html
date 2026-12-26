@@ -125,6 +125,8 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 .brand::before{content:"";width:30px;height:30px;border-radius:8px;flex:none;background:var(--logo) center/cover;box-shadow:0 1px 6px rgba(0,0,0,.3)}
 .stlogo i{background:var(--logo) center/cover!important;border-radius:7px!important;width:28px!important;height:28px!important}
 .stlogo i::after{display:none!important}
+.stlogo i.ph{background:var(--ph) center/cover!important;border-radius:50%!important}
+.stlogo{cursor:pointer}
 .brand span{color:var(--accent)}
 .ib{width:42px;height:42px;display:grid;place-items:center;border-radius:50%}
 .ib svg{width:21px;height:21px}
@@ -928,11 +930,13 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .nb span{font-size:10.5px;font-weight:500}
 :root[data-pstyle=ytm] .navblob{display:none}
 /* mini player: full-width bar right above the bottom bar */
-:root[data-pstyle=ytm] .mini.g{left:0;right:0;margin:0;width:100%;bottom:calc(60px + env(safe-area-inset-bottom));min-height:58px;padding:6px 8px 6px 10px;border-radius:0;background:var(--surface-2);border:0;border-bottom:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-:root[data-pstyle=ytm] .mini img{width:44px;height:44px;border-radius:4px}
-:root[data-pstyle=ytm] .mini .mc{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;width:52px;height:56px}
+:root[data-pstyle=ytm] .mini.g{left:0;right:0;margin:0;width:100%;bottom:calc(60px + env(safe-area-inset-bottom));min-height:50px;padding:3px 8px 4px 10px;border-radius:0;background:var(--surface-2);border:0;border-bottom:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-pstyle=ytm] .mini img{width:40px;height:40px;border-radius:4px}
+:root[data-pstyle=ytm] .mini .mc{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;width:50px;height:48px}
 :root[data-pstyle=ytm] .mini .mc svg{width:32px;height:32px}
 .mini{touch-action:none}
+#mProg{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.2);pointer-events:none;z-index:3}
+#mProg i{display:block;height:100%;width:0;background:var(--accent)}
 /* full player */
 :root[data-pstyle=ytm] .art{border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
 :root[data-pstyle=ytm] .ctr .cb{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1129,7 +1133,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
-:root[data-pstyle=ytm] #emProf{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;margin-left:4px;align-self:center}
+:root[data-pstyle=ytm] #emProf{display:none!important;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;margin-left:4px;align-self:center}
 :root[data-pstyle=ytm] #emProf svg{width:20px;height:20px}
 :root[data-pstyle=ytm] .ymchips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px;margin:0 -16px 18px;scrollbar-width:none}
 :root[data-pstyle=ytm] .ymchips::-webkit-scrollbar{display:none}
@@ -1376,6 +1380,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 </section>
 
 <div class="mini g" id="mini">
+  <div id="mProg"><i id="mProgF"></i></div>
   <img id="mThumb" alt="">
   <div class="mi" id="mInfo"><div class="mt" id="mTitle">Song</div><div class="ma" id="mArtist">Artist</div></div>
   <button class="mc" id="mPlay" type="button" aria-label="Play or pause"><svg id="mIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
@@ -2311,6 +2316,7 @@ const fmt=s=>{
 function setProg(p){
   p=Math.max(0,Math.min(100,p));
   seek.style.setProperty('--p',p+'%');
+  {const mf=document.getElementById('mProgF');if(mf)mf.style.width=p+'%'}
   try{emRingSet(p)}catch(e){}
   if(waveFill)waveFill.style.transform='scaleX('+(p/100)+')';
 }
@@ -3078,7 +3084,7 @@ function syncVideo(){
     const t=$('mThumb').getBoundingClientRect();
     if(t.width>4){
       const w=t.width,h=Math.round(w*9/16);
-      box.style.transform='';box.style.background='';box.style.right='auto';box.style.bottom='auto';
+      box.style.transform='';box.style.background='transparent';box.style.right='auto';box.style.bottom='auto';
       box.style.left=t.left+'px';box.style.top=(t.top+(t.height-h)/2)+'px';box.style.width=w+'px';box.style.height=h+'px';
       box.style.borderRadius='6px';box.style.pointerEvents='none';box.classList.add('vid');
       ytFrame(w/1920);$('yfs').hidden=true;
@@ -3908,6 +3914,7 @@ function emQueue(){clearTimeout(emT);emT=setTimeout(buildEmber,160)}
 function emWire(){
   const q=(i,f)=>{const e=$(i);if(e&&!e._em){e._em=1;e.addEventListener('click',f)}};
   q('emArt',()=>{const b=document.querySelector('.ttl[data-go=artists]');if(b)b.click()});
+  {const sl=document.querySelector('.stlogo');if(sl)sl.onclick=()=>{const b=document.querySelector('.nb[data-tab=profile]');if(b)b.click()}}
   q('emProf',()=>{const b=document.querySelector('.nb[data-tab=profile]');if(b)b.click()});
   q('emSearch',()=>{const b=document.querySelector('.nb[data-tab=artists]');if(b)b.click()});
   q('emFilt',()=>{const sl=$('emChipSlot');const o=sl.classList.toggle('open');$('emFilt').classList.toggle('on',o)});
@@ -7202,6 +7209,13 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
       im.hidden=true;
       im.removeAttribute('src');
       av.classList.remove('has');
+    }
+    {
+      const ic=document.querySelector('.stlogo i');
+      if(ic){
+        if(u&&u.photoURL){ic.style.setProperty('--ph','url("'+String(u.photoURL).replace(/"/g,'%22')+'")');ic.classList.add('ph')}
+        else{ic.classList.remove('ph');ic.style.removeProperty('--ph')}
+      }
     }
     info('');
   }
