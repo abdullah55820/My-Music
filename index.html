@@ -5181,7 +5181,7 @@ const ARTISTS=[
  {n:'Kazi Shuvo',r:'Singer · Composer',w:'Kazi Shuvo singer',q:['Kazi Shuvo songs', 'Kazi Shuvo hits', 'Kazi Shuvo bangla songs', 'Kazi Shuvo new song']},
  {n:'Hridoy Khan',r:'Singer',w:'Hridoy Khan singer',q:['Hridoy Khan songs','Hridoy Khan bangla songs','Hridoy Khan hits','Hridoy Khan new song']},
  {n:'Guru Randhawa',r:'Singer',w:'Guru Randhawa singer',q:['Guru Randhawa songs','Guru Randhawa hits','Guru Randhawa new song','Guru Randhawa live']},
- {n:'Dev',r:'Actor',w:'Dev Bengali actor Kolkata',q:['Dev songs','Dev bengali movie songs','Dev romantic songs','Dev hits']}
+ {n:'Dev',r:'Actor',w:'Dev Bengali actor Kolkata'}
 ];
 const getFavArt=()=>LS.get('sf_fav_art',[]);
 let avOpen=false,avSkip=false,avA=null,avTheme='',avReturnTab='artists';
@@ -5200,7 +5200,7 @@ function arPic(a){
       if(p)return done(p.thumbnail.source);
     }catch(e){}
     try{
-      const l=await fetchSongs(a.q[0],1,new AbortController());
+      const l=a.q&&a.q[0]?await fetchSongs(a.q[0],1,new AbortController()):null;
       if(l&&l[0])return done('https://i.ytimg.com/vi/'+l[0].videoId+'/hqdefault.jpg');
     }catch(e){}
     return done('');
