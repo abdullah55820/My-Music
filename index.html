@@ -6292,6 +6292,7 @@ function openFolder(kind){
   renderLib();
   window.scrollTo(0,0);
   pushLayer(()=>{libView='folders';resetLibQ();renderLib()});
+  layers[layers.length-1].isFolder=true;
 }
 
 function folderCard(name,songs,open,icon){
@@ -6479,6 +6480,13 @@ document.querySelectorAll('.nb').forEach(b=>{
     const tab=b.dataset.tab;
 
     if(tab==='home'&&$('ymMood')&&!$('ymMood').hidden&&!spOpen()){ymBack();return}
+
+    /* inside a Library folder: leave the folder first (pops its history layer), then go to the tapped tab.
+       Otherwise a stale folder layer stays in history and Back later 'exits' a folder that is no longer open. */
+    if(!spOpen()&&activeTab==='library'&&libView!=='folders'&&tab!=='library'){
+      const top=layers[layers.length-1];
+      if(top&&top.isFolder){history.back();setTimeout(()=>b.onclick(),90);return}
+    }
 
     if(tab==='profile'){openProfile();return}
 
