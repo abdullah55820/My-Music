@@ -6020,45 +6020,40 @@ async function loadSearch(term,page,append){
     grid.innerHTML='';
   }
 
-  const data=await fetchSongs(term,page,ctl);
-
+  const PG=append?[page]:[1,2,3,4];
+  let okAny=false,gotAny=false;
+  const ids=new Set(st.videos.map(v=>v.videoId));
+  await Promise.all(PG.map(async pg=>{
+    const data=await fetchSongs(term,pg,ctl);
+    if(st.ctl!==ctl||ctl.signal.aborted||data===null)return;
+    okAny=true;
+    if(!st.videos.length&&!append)grid.innerHTML='';
+    data.forEach(v=>{
+      if(ids.has(v.videoId))return;
+      ids.add(v.videoId);gotAny=true;
+      st.videos.push(v);
+      grid.appendChild(card(v,st.videos.length-1,st.videos));
+    });
+    $('searchStatus').textContent=st.videos.length+' Songs';
+  }));
   if(st.ctl!==ctl||ctl.signal.aborted)return;
-
   st.busy=false;
-
-  if(data===null){
+  if(!okAny){
     if(!append)grid.innerHTML='<div class="empty g">Unable to connect. Please try again.</div>';
     $('searchStatus').textContent='Connection error';
     $('searchMore').hidden=!append;
     $('searchMore').disabled=false;
     return;
   }
-
-  if(!append)grid.innerHTML='';
-
-  const ids=new Set(st.videos.map(v=>v.videoId));
-  const fresh=data.filter(v=>!ids.has(v.videoId));
-
-  fresh.forEach(v=>{
-    st.videos.push(v);
-    grid.appendChild(card(v,st.videos.length-1,st.videos));
-  });
-
-  st.page=page;
-
+  st.page=PG[PG.length-1];
   if(!st.videos.length)grid.innerHTML='<div class="empty g">No songs found.</div>';
-
   $('searchStatus').textContent=st.videos.length+' Songs';
-  $('searchMore').hidden=!data.length&&!fresh.length;
+  $('searchMore').hidden=!st.videos.length;
   $('searchMore').disabled=false;
-
-  // Automatically fetch the rest of this 100-song batch in the background.
-  if(data.length && st.videos.length < st.cap){
+  if(gotAny&&st.videos.length<st.cap){
     st.autoTimer=setTimeout(()=>{
-      if(st.query===term&&!st.busy&&st.videos.length<st.cap){
-        loadSearch(term,st.page+1,true);
-      }
-    },80);
+      if(st.query===term&&!st.busy&&st.videos.length<st.cap)loadSearch(term,st.page+1,true);
+    },0);
   }
 }
 
@@ -7679,13 +7674,13 @@ setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
 <script>
 (()=>{
 const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),track=document.getElementById('rlTrack'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
-const BASE=['bd','bangladesh','bangla','bengali','indian','india','hindi','kerala','kolkata','tamil nadu nature','assam','punjab village'];
-const TYP=['shorts','natural shorts','new song shorts','song shorts','nature shorts','romantic shorts','sad song shorts','love status shorts','reels shorts','village natural shorts','rain song shorts','sunset song shorts','trending shorts','viral shorts','lofi shorts','couple song shorts','night song shorts','river natural shorts','status shorts'];
-const QS=[];BASE.forEach(b=>TYP.forEach(t=>QS.push(`${b} ${t}`)));['natural shorts','new song shorts','nature song shorts','indian natural shorts','bd short','bd natural short','kerala natural shorts','kerala song shorts','india natural song shorts','bangladesh natural shorts','new bangla song shorts','new hindi song shorts','rain natural shorts','village natural song shorts'].forEach(x=>QS.push(x));
+const SRC=['@radio','@top','@trend','@vid','@mix:Discover','@mix:Chill','@mix:Energy','@mix:Replay','@mix:Your'];
+
+const QS=SRC.slice();
 const BAD=/lyric|karaoke|full song|full video|official video|jukebox|comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
 const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
 const TAG=/#\s?shorts?\b/i;
-const KEY='sf_reels_yt4',SK='sf_reels_seen',TK='sf_reels_tried4';
+const KEY='sf_reels_yt5',SK='sf_reels_seen',TK='sf_reels_tried5';
 let SEEN=new Set(LS.get(SK,[])),TRIED=new Set(LS.get(TK,[]));
 const saveSeen=()=>{try{LS.set(SK,[...SEEN].slice(-4000));LS.set(TK,[...TRIED].slice(-3000))}catch(e){}};
 let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
@@ -7698,7 +7693,9 @@ const isShort=id=>new Promise(done=>{
   im.onerror=()=>{clearTimeout(t);done(false)};
   im.src=thumb(id);
 });
-const maybe=v=>v&&v.videoId&&!ids.has(v.videoId)&&(!v.lengthSeconds||v.lengthSeconds<=61);
+let seg={s:0,e:0};
+const maybe=v=>v&&v.videoId&&!ids.has(v.videoId)&&!SEEN.has(v.videoId)&&(!v.lengthSeconds||(v.lengthSeconds>=70&&v.lengthSeconds<=600));
+function seedQs(){let all=[];try{all=[...getLiked(),...getHist()].filter(v=>v&&v.videoId&&!v.local)}catch(e){}return shuf(all).slice(0,8).map(v=>'@radio:'+v.videoId)}
 function add(v){
   const all=(v.title||'')+' '+(v.author||'');
   if(ids.has(v.videoId)||SEEN.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
@@ -7709,19 +7706,15 @@ function add(v){
 async function search(q,page){
   const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
   try{
-    const res=await fetchSongs(q,page,ctl,true);
-    if(!res)return;
-    await Promise.all(res.filter(maybe).map(async v=>{
-      const pt=await isShort(v.videoId);
-      if((TAG.test(v.title||'')||pt)&&open){v.vert=pt;add(v)}
-    }));
+    const res=await fetchSongs(q,page,ctl,false);
+    if(res)res.filter(maybe).forEach(v=>{if(open){v.vert=false;add(v)}});
   }catch(e){}finally{clearTimeout(t)}
 }
 async function more(){
   if(busy||!open)return;busy=true;
   if(!R.length)msg.textContent='Loading…';
   for(let r=0;r<4&&open&&R.length-Math.max(cur,0)<12;r++){
-    let free=[];QS.forEach(q=>[1,2,3].forEach(p=>{if(!TRIED.has(q+'|'+p))free.push([q,p])}));
+    let free=[];[...QS,...seedQs()].forEach(q=>[1,2,3].forEach(p=>{if(!TRIED.has(q+'|'+p))free.push([q,p])}));
     if(!free.length){TRIED=new Set();QS.forEach(q=>[1,2,3].forEach(p=>free.push([q,p])))}
     const pick=shuf(free).slice(0,4);
     pick.forEach(x=>TRIED.add(x[0]+'|'+x[1]));
@@ -7766,7 +7759,8 @@ function next(){if(R[cur+1])go(1)}
 function play(){
   const v=R[cur];if(!open||!v||!ready)return;
   shown=v.videoId;clearTimeout(watch);
-  rp.loadVideoById(v.videoId);
+  const L=+v.lengthSeconds||0,s0=L>70?Math.floor(L*(.2+Math.random()*.25)):0;seg=s0?{s:s0,e:s0+(L>150?50:35)}:{s:0,e:0};
+  rp.loadVideoById(seg.e?{videoId:v.videoId,startSeconds:seg.s,endSeconds:seg.e}:{videoId:v.videoId});
   watch=setTimeout(()=>{if(open&&shown===v.videoId&&rp.getPlayerState()!==1){msg.textContent='Tap to play'}},4000);
 }
 function setCur(i){
@@ -7818,7 +7812,7 @@ window.openReels=()=>{
   more();
   clearInterval(tick);tick=setInterval(()=>{
     if(!open||!ready)return;
-    try{const d=rp.getDuration();if(d&&rp.getPlayerState()===1)bar.style.width=(rp.getCurrentTime()/d*100)+'%'}catch(e){}
+    try{const d=seg.e?seg.e-seg.s:rp.getDuration(),t=rp.getCurrentTime()-seg.s;if(d&&rp.getPlayerState()===1)bar.style.width=Math.min(100,Math.max(0,t/d*100))+'%'}catch(e){}
   },250);
 };
 })();
