@@ -6479,7 +6479,11 @@ document.querySelectorAll('.nb').forEach(b=>{
   b.onclick=()=>{
     const tab=b.dataset.tab;
 
-    if(tab==='home'&&$('ymMood')&&!$('ymMood').hidden&&!spOpen()){ymBack();return}
+    if($('ymMood')&&!$('ymMood').hidden&&!spOpen()){
+      ymBack();
+      if(tab!=='home')setTimeout(()=>{if(tab==='profile')openProfile();else navGo(tab)},130);
+      return;
+    }
 
     /* inside a Library folder: leave the folder first (pops its history layer), then go to the tapped tab.
        Otherwise a stale folder layer stays in history and Back later 'exits' a folder that is no longer open. */
