@@ -14,6 +14,11 @@ try{
   var _s=JSON.parse(localStorage.getItem('sf_settings_v3')||'{}'),_d=document.documentElement,_p=_s.pstyle;
   if(_p!=='apple')_d.setAttribute('data-pstyle','ytm');
 }catch(e){}
+/* iOS PWA launch: the window grows for a moment, which makes fixed bottom bars ride up then drop. Keep them hidden until the height stops changing. */
+try{_d.classList.add('boot');(function(){var h=-1,t=Date.now(),n=0,done=function(){_d.classList.remove('boot')};
+function f(){var H=window.innerHeight;if(H===h)n++;else{n=0;h=H}
+if((n>=18&&Date.now()-t>350)||Date.now()-t>1800)return done();requestAnimationFrame(f)}
+requestAnimationFrame(f);setTimeout(done,2200)})()}catch(e){}
 </script>
 <meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -350,6 +355,7 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 .fbadge{position:absolute;left:8px;bottom:8px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--accent)}
 .fbadge svg{width:16px;height:16px}
 #sentinel{height:20px;width:100%}
+:root.boot .nav,:root.boot .mini{opacity:0!important;transition:none!important}
 .nav{position:fixed;z-index:9000;left:0;right:0;margin:auto;width:min(calc(100% - 32px),520px);bottom:calc(env(safe-area-inset-bottom) + 10px);height:66px;padding:6px;display:flex;gap:4px;border-radius:34px;transform:translateZ(0)}
 .nb{flex:1;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:28px;color:var(--muted);transition:.25s}
 .nb svg{width:23px;height:23px}
