@@ -2,23 +2,14 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="color-scheme" content="light dark">
-<script>
-/* TEST BUILD: no JS reacts to rotation (resize / orientationchange / media-query change) */
-(function(){var o=EventTarget.prototype.addEventListener;EventTarget.prototype.addEventListener=function(t,f,c){if(t==='resize'||t==='orientationchange'||(t==='change'&&this instanceof MediaQueryList))return;return o.call(this,t,f,c)}})();
-</script>
 <script>
 /* apply the saved App Design before the first paint, so the app never flashes the Apple design first */
 try{
   var _s=JSON.parse(localStorage.getItem('sf_settings_v3')||'{}'),_d=document.documentElement,_p=_s.pstyle;
-  if(_p!=='apple')_d.setAttribute('data-pstyle','ytm');
+  if(_p==='ytm')_d.setAttribute('data-pstyle','ytm');
 }catch(e){}
-/* iOS PWA launch: the window grows for a moment, which makes fixed bottom bars ride up then drop. Keep them hidden until the height stops changing. */
-try{_d.classList.add('boot');(function(){var h=-1,t=Date.now(),n=0,done=function(){_d.classList.remove('boot')};
-function f(){var H=window.innerHeight;if(H===h)n++;else{n=0;h=H}
-if((n>=18&&Date.now()-t>350)||Date.now()-t>1800)return done();requestAnimationFrame(f)}
-requestAnimationFrame(f);setTimeout(done,2200)})()}catch(e){}
 </script>
 <meta name="theme-color" content="#1e3a8a">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -26,7 +17,6 @@ requestAnimationFrame(f);setTimeout(done,2200)})()}catch(e){}
 <title>SoundFlow — Music</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
-<link rel="icon" type="image/png" href="icon-light-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@700;800&family=Caveat:wght@700&family=Hind+Siliguri:wght@600;700&family=Noto+Serif+Bengali:wght@600;700&family=Baloo+Da+2:wght@600;700&family=Galada&family=Atma:wght@600;700&display=swap" rel="stylesheet">
@@ -123,15 +113,6 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 .avst{padding:18px;font-size:13px;opacity:.6;text-align:center}
 .header{max-width:1050px;margin:auto;padding:calc(env(safe-area-inset-top) + 14px) 16px 4px}
 .brand{font-size:25px;font-weight:900;letter-spacing:-1px;text-shadow:0 1px 8px rgba(0,0,0,.35)}
-:root{--logo:url(icon-dark-192.png)}
-:root[data-theme=light]{--logo:url(icon-light-192.png)}
-@media (prefers-color-scheme:light){:root:not([data-theme=dark]):not([data-theme=light]){--logo:url(icon-light-192.png)}}
-.brand{display:flex;align-items:center;gap:9px}
-.brand::before{content:"";width:30px;height:30px;border-radius:8px;flex:none;background:var(--logo) center/cover;box-shadow:0 1px 6px rgba(0,0,0,.3)}
-.stlogo i{background:var(--logo) center/cover!important;border-radius:7px!important;width:28px!important;height:28px!important}
-.stlogo i::after{display:none!important}
-.stlogo i.ph{background:var(--ph) center/cover!important;border-radius:50%!important}
-.stlogo{cursor:pointer}
 .brand span{color:var(--accent)}
 .ib{width:42px;height:42px;display:grid;place-items:center;border-radius:50%}
 .ib svg{width:21px;height:21px}
@@ -154,127 +135,6 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 .xbtn svg{width:15px;height:15px}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 #homeGrid,#searchGrid,#libFolders,#libGrid{grid-template-columns:repeat(var(--cols),minmax(0,1fr));width:100%}
-/* desktop: cards keep their size and fill the whole screen width, as many per row as fit */
-@media (hover:hover) and (pointer:fine) and (min-width:768px){.header,.hb,.wrap{max-width:none}#homeGrid,#searchGrid,#libFolders,#libGrid{grid-template-columns:repeat(auto-fill,minmax(290px,1fr))}}
-/* ===== DESKTOP (mouse + wide screen): every page uses the whole screen ===== */
-@media (hover:hover) and (pointer:fine) and (min-width:768px){
-  .argrid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:24px 20px}
-  /* Settings: the sections sit side by side */
-  .sp .spb{max-width:1500px;column-width:460px;column-gap:24px;padding-left:32px;padding-right:32px}
-  .sp .spb>*{break-inside:avoid}
-  .sp .spb>.acct,.sp .spb>#bkSec{column-span:all}
-  /* Album / playlist: a banner on top instead of a huge square */
-  #ymMood .ymhero{aspect-ratio:auto;height:min(42vh,380px)}
-  .ymlist,#ymMood .ymbody{max-width:none}
-  /* Artist page: wider column */
-  #av .avin{max-width:1200px;margin-left:auto;margin-right:auto}
-}
-/* ===== YT MUSIC UI on desktop = YouTube Music web: side bar, top bar, bottom player bar ===== */
-@media (hover:hover) and (pointer:fine) and (min-width:768px){
-  :root[data-pstyle=ytm]{--dkbg:#fff}
-  :root[data-pstyle=ytm][data-theme=dark]{--dkbg:#000}
-  @media (prefers-color-scheme:dark){:root[data-pstyle=ytm]:not([data-theme=light]){--dkbg:#000}}
-  :root[data-pstyle=ytm] body{padding-left:240px;padding-top:64px}
-  :root[data-pstyle=ytm] body.spo #topbar{visibility:visible}
-  :root[data-pstyle=ytm] #topbar{position:fixed;z-index:9100;top:0;left:0;right:0;height:64px;display:flex;align-items:center;background:var(--dkbg);border-bottom:1px solid var(--line)}
-  :root[data-pstyle=ytm] #topbar .header{max-width:none;margin:0;width:100%;padding:0 24px;display:flex;align-items:center;gap:24px}
-  :root[data-pstyle=ytm] #topbar .brand{font-size:22px;min-width:192px;text-shadow:none}
-  :root[data-pstyle=ytm] #dkSearch{display:flex}
-  :root[data-pstyle=ytm] .nav{left:0;right:auto;top:64px;bottom:0;margin:0;width:240px;height:auto;padding:12px;flex-direction:column;gap:2px;border-radius:0;background:var(--dkbg);border:0;border-right:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-start}
-  :root[data-pstyle=ytm] .nb{flex:none;height:48px;flex-direction:row;justify-content:flex-start;gap:20px;padding:0 16px;border-radius:10px;color:var(--text)}
-  :root[data-pstyle=ytm] .nb span{font-size:14px;font-weight:600}
-  :root[data-pstyle=ytm] .nb svg{width:24px;height:24px}
-  :root[data-pstyle=ytm] .nb:hover{background:color-mix(in srgb,var(--text) 8%,transparent)}
-  :root[data-pstyle=ytm] .nb.active{background:color-mix(in srgb,var(--text) 12%,transparent);color:var(--text)}
-  :root[data-pstyle=ytm] .mini{left:0;right:0;bottom:0;margin:0;width:100%;height:72px;min-height:72px;padding:0 24px 0 264px;border-radius:0;background:var(--surface);border:0;border-top:1px solid var(--line);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;transform:none}
-  :root[data-pstyle=ytm] .mini:not(.visible){transform:translateY(100%)}
-  :root[data-pstyle=ytm] .wrap{padding-bottom:110px}
-  /* flat cards like YouTube Music */
-  :root[data-pstyle=ytm] .grid .card.g{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:0}
-  :root[data-pstyle=ytm] .grid .card .thumb{border-radius:8px}
-  :root[data-pstyle=ytm] .pill.g,:root[data-pstyle=ytm] .status.g{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-  :root[data-pstyle=ytm] #ymMood,:root[data-pstyle=ytm] #av{left:240px;top:64px;padding-bottom:110px}
-  :root[data-pstyle=ytm] .sp{left:240px;top:64px;background:var(--dkbg);backdrop-filter:none;-webkit-backdrop-filter:none}
-}
-/* ===== YT MUSIC UI on desktop: the same Home page as on the phone (chips + shelves), sized for a wide screen ===== */
-@media (hover:hover) and (pointer:fine) and (min-width:768px){
-  :root[data-pstyle=ytm] .emh{display:block}
-  :root[data-pstyle=ytm] .emchips{display:block;margin:0 -16px 14px}
-  :root[data-pstyle=ytm] .emchips .chips{padding:2px 16px;margin:0;gap:8px}
-  :root[data-pstyle=ytm] .chips .chip{background:var(--surface-2);border:0;border-radius:8px;backdrop-filter:none;-webkit-backdrop-filter:none;color:var(--text);padding:8px 13px;font-size:14px;font-weight:600;box-shadow:none}
-  :root[data-pstyle=ytm] .chips .chip.on{background:var(--text);color:var(--bg)}
-  :root[data-pstyle=ytm] .emsec{margin:0 0 24px}
-  :root[data-pstyle=ytm] .emsh2{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}
-  :root[data-pstyle=ytm] .emsh2 b{font-size:24px;font-weight:800;letter-spacing:-.5px;color:var(--text)}
-  :root[data-pstyle=ytm] .emsh2 button{font-size:13px;font-weight:600;color:var(--text);background:none;border:1px solid var(--gborder);border-radius:99px;padding:6px 13px}
-  :root[data-pstyle=ytm] .emcols{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);grid-auto-columns:100%;gap:2px 14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:0 16px;margin:0 -16px;padding:0 24px 0 16px;scrollbar-width:none;overscroll-behavior-x:contain}
-  :root[data-pstyle=ytm] .emcols::-webkit-scrollbar{display:none}
-  :root[data-pstyle=ytm] .emr{display:grid;grid-template-columns:56px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;align-content:center;padding:5px 0;scroll-snap-align:start;background:none;border:0;border-radius:0;text-align:left;color:var(--text);min-width:0;width:100%}
-  :root[data-pstyle=ytm] .emr img{grid-row:1/3;width:56px;height:56px;border-radius:4px;object-fit:cover;background:var(--surface-2)}
-  :root[data-pstyle=ytm] .emr b{font-size:15.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:end}
-  :root[data-pstyle=ytm] .emr span{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;align-self:start;margin-top:2px}
-  :root[data-pstyle=ytm][data-chip=other] #emShelves{display:none}
-  :root[data-pstyle=ytm][data-chip=all] #homeGrid{display:none}
-  :root[data-pstyle=ytm] .ymrows .emr{grid-template-columns:64px minmax(0,1fr);column-gap:14px;padding:8px 16px;scroll-snap-align:none}
-  :root[data-pstyle=ytm] #emShelves,:root[data-pstyle=ytm] #emS2,:root[data-pstyle=ytm] #emT,:root[data-pstyle=ytm] #emChipSlot .chips,:root[data-pstyle=ytm] #emArt{display:none!important}
-  :root[data-pstyle=ytm] #ymHome{display:block}
-  :root[data-pstyle=ytm] .ymchips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px;margin:0 -16px 18px;scrollbar-width:none}
-  :root[data-pstyle=ytm] .ymchips::-webkit-scrollbar{display:none}
-  :root[data-pstyle=ytm] .ymchip{flex:none;background:var(--surface-2);border:0;border-radius:8px;color:var(--text);padding:9px 15px;font-size:15px;font-weight:600}
-  :root[data-pstyle=ytm] .ymchip.on{background:var(--text);color:var(--bg)}
-  :root[data-pstyle=ytm] .ymsec{margin:0 0 30px}
-  :root[data-pstyle=ytm] .ymh{display:flex;align-items:center;justify-content:space-between;margin:0 0 12px;gap:10px}
-  :root[data-pstyle=ytm] .ymh b{display:block;font-size:25px;font-weight:700;letter-spacing:-.5px;color:var(--text);line-height:1.15}
-  :root[data-pstyle=ytm] .ymh small{display:block;font-size:13px;letter-spacing:.4px;color:var(--muted);text-transform:uppercase;margin-bottom:2px}
-  :root[data-pstyle=ytm] .ymh button{flex:none;background:none;border:1px solid var(--gborder);border-radius:99px;padding:7px 15px;font-size:15px;font-weight:600;color:var(--text)}
-  :root[data-pstyle=ytm] .ymh button.ar{border:0;padding:4px;display:grid;place-items:center}
-  :root[data-pstyle=ytm] .ymh button.ar svg{width:26px;height:26px}
-  :root[data-pstyle=ytm] .ymsk{height:170px;border-radius:12px;background:var(--surface-2);opacity:.4}
-  :root[data-pstyle=ytm] .ymtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:34px}
-  :root[data-pstyle=ytm] .ymlast{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;margin:6px 0 14px;padding:8px 12px 8px 8px;border:0;border-radius:12px;background:rgba(128,128,128,.16);color:inherit;text-align:left;font:inherit}
-  :root[data-pstyle=ytm] .ymlast img{width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none}
-  :root[data-pstyle=ytm] .ymlast .ymlt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-  :root[data-pstyle=ytm] .ymlast .ymlt span{font-size:11px;letter-spacing:.04em;text-transform:uppercase;opacity:.6}
-  :root[data-pstyle=ytm] .ymlast .ymlt b,:root[data-pstyle=ytm] .ymlast .ymlt i{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-style:normal}
-  :root[data-pstyle=ytm] .ymlast .ymlt i{font-size:13px;opacity:.65}
-  :root[data-pstyle=ytm] .ymlast svg{width:22px;height:22px;flex:none;opacity:.8}
-  :root[data-pstyle=ytm] .ymt{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:0;padding:0;background:var(--surface-2);color:#fff}
-  :root[data-pstyle=ytm] .ymt .co{position:absolute;inset:0;display:grid;grid-template:1fr 1fr/1fr 1fr}
-  :root[data-pstyle=ytm] .ymt::after{content:"";position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
-  :root[data-pstyle=ytm] .ymt b{position:absolute;left:9px;right:26px;bottom:8px;z-index:2;font-size:14.5px;font-weight:700;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  :root[data-pstyle=ytm] .ymt svg{position:absolute;right:7px;bottom:9px;z-index:2;width:18px;height:18px}
-  :root[data-pstyle=ytm] .ymrow{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px;scroll-padding:0 16px;scrollbar-width:none;overscroll-behavior-x:contain}
-  :root[data-pstyle=ytm] .ymrow::-webkit-scrollbar{display:none}
-  :root[data-pstyle=ytm] .ymc{flex:0 0 43vw;min-width:0;scroll-snap-align:start;background:none;border:0;padding:0;text-align:left;color:var(--text)}
-  :root[data-pstyle=ytm] .ymc .im,:root[data-pstyle=ytm] .ymc .co{width:100%;aspect-ratio:1;border-radius:8px;object-fit:cover;display:block;background:var(--surface-2);overflow:hidden}
-  :root[data-pstyle=ytm] .ymc .co{display:grid;grid-template:1fr 1fr/1fr 1fr}
-  :root[data-pstyle=ytm] .ymc b{display:block;margin-top:9px;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  :root[data-pstyle=ytm] .ymc span{display:block;margin-top:1px;font-size:14px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  :root[data-pstyle=ytm] .ymv{flex-basis:calc(100% - 40px)}
-  :root[data-pstyle=ytm] .ymv .im{aspect-ratio:16/9}
-  :root[data-pstyle=ytm] .ympl{flex:0 0 calc(100% - 40px);scroll-snap-align:start;background:var(--surface-2);border-radius:22px;padding:16px 16px 10px;color:var(--text);min-width:0}
-  :root[data-pstyle=ytm] .ympl .cv{display:block;width:52%;aspect-ratio:1;margin:0 auto 14px;border-radius:10px;object-fit:cover}
-  :root[data-pstyle=ytm] .ympl .hd{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-  :root[data-pstyle=ytm] .ympl .hd div{flex:1;min-width:0}
-  :root[data-pstyle=ytm] .ympl .hd b{display:block;font-size:26px;font-weight:700;letter-spacing:-.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  :root[data-pstyle=ytm] .ympl .hd span{font-size:15px;color:var(--muted)}
-  :root[data-pstyle=ytm] .ympl .hd button{flex:none;width:58px;height:58px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:var(--text);display:grid;place-items:center}
-  :root[data-pstyle=ytm] .ympl .hd button svg{width:28px;height:28px}
-  :root[data-pstyle=ytm] .ympl .emr{width:100%;padding:6px 0}
-  :root[data-pstyle=ytm] #tabRow,:root[data-pstyle=ytm] #aHome{display:none!important}
-  :root[data-pstyle=ytm] .sthead{display:none}
-  :root[data-pstyle=ytm] #emFilt,:root[data-pstyle=ytm] .emfeat,:root[data-pstyle=ytm] .emsh,:root[data-pstyle=ytm] .emT,:root[data-pstyle=ytm] .emsee{display:none!important}
-  :root[data-pstyle=ytm] .emchips{margin:0 0 14px}
-  :root[data-pstyle=ytm] .emchips .chips,:root[data-pstyle=ytm] .ymchips{padding:2px 0;margin:0 0 18px}
-  :root[data-pstyle=ytm] .ymrow{margin:0;padding-left:0;padding-right:0}
-  :root[data-pstyle=ytm] .ymc{flex:0 0 210px}
-  :root[data-pstyle=ytm] .ymv{flex:0 0 340px}
-  :root[data-pstyle=ytm] .ympl{flex:0 0 400px}
-  :root[data-pstyle=ytm] .ymtiles{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
-  :root[data-pstyle=ytm] .emcols{grid-auto-columns:calc(33.333% - 10px)}
-}
-#dkSearch{display:none;flex:1;max-width:620px;height:42px;align-items:center;gap:12px;padding:0 16px;border-radius:10px;background:color-mix(in srgb,var(--text) 10%,transparent);color:var(--muted);font-size:14px;text-align:left}
-#dkSearch svg{width:18px;height:18px;flex:none}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;margin:0 -16px;scrollbar-width:none;touch-action:pan-x;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;scroll-behavior:smooth}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex-shrink:0;padding:8px 14px;border-radius:99px;font-size:13px;font-weight:650;color:var(--muted)}
@@ -355,7 +215,6 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 .fbadge{position:absolute;left:8px;bottom:8px;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;color:var(--accent)}
 .fbadge svg{width:16px;height:16px}
 #sentinel{height:20px;width:100%}
-:root.boot .nav,:root.boot .mini{opacity:0!important;transition:none!important}
 .nav{position:fixed;z-index:9000;left:0;right:0;margin:auto;width:min(calc(100% - 32px),520px);bottom:calc(env(safe-area-inset-bottom) + 10px);height:66px;padding:6px;display:flex;gap:4px;border-radius:34px;transform:translateZ(0)}
 .nb{flex:1;height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:28px;color:var(--muted);transition:.25s}
 .nb svg{width:23px;height:23px}
@@ -364,12 +223,11 @@ html.avlock,html.avlock body{overflow:hidden;overscroll-behavior:none}
 /* PERF: the page behind the full player is NOT hidden any more. Flipping visibility of the whole
    home page when a drag started forced a full repaint (the jolt + lag when minimising). It stays
    painted, the opaque player simply covers it. Only the nav fades (cheap opacity). */
-/* nav bar is permanent: the full player (z-index above it) simply covers it, so it never fades/flickers */
+.nav{transition:opacity .2s ease}
+body.fp .nav{opacity:0;pointer-events:none}
 body.spo #topbar,body.spo #tabRow,body.spo .page{visibility:hidden}
+body.fp.dragging .nav{opacity:1}
 .player{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 24px calc(env(safe-area-inset-bottom) + 18px);overflow:hidden;overscroll-behavior:none;background:#161618;isolation:isolate;visibility:hidden;pointer-events:none;transform:translateY(100%);transform-origin:50% 100%;will-change:transform;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s .5s}
-.player.morph{background:var(--mbg,#212121)!important;transition:none!important}
-.player.morph .pshade,.player.morph .pbg,.player.morph .embg{opacity:var(--bo,0)}
-.player.morph .emtop,.player.morph .grab,.player.morph .ctr,.player.morph .ytmacts,.player.morph .ytmhandle,.player.morph .wave,.player.morph input.seek,.player.morph .trow,.player.morph .meta,.player.morph .ytmq,.player.morph .opts,.player.morph .apk{opacity:var(--mo,0)}
 .player.active{visibility:visible;pointer-events:auto;transform:none;transition:transform .5s cubic-bezier(.32,.72,0,1),visibility 0s}
 .pbg{position:absolute;left:-150px;top:-150px;width:calc(100% + 300px);height:calc(100% + 300px);z-index:0;object-fit:cover;filter:blur(80px) saturate(190%) brightness(.78);-webkit-filter:blur(80px) saturate(190%) brightness(.78);transform:translateZ(0) scale(1.3);pointer-events:none}
 .pshade{position:absolute;inset:0;z-index:1;background:
@@ -927,16 +785,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 /* song lists: flat rows, no glass */
 :root[data-pstyle=ytm] .grid .card.g{background:none;border:0;box-shadow:none;border-radius:0;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] .thumb{border-radius:4px}
-/* search page: recent searches as rows + Browse all tiles */
-:root[data-pstyle=ytm] #recent{display:block;margin:0 0 8px}
-:root[data-pstyle=ytm] #recent .chip{display:flex;align-items:center;gap:16px;width:100%;background:none!important;border:0!important;border-radius:0;padding:13px 2px;font-size:16px;font-weight:400;color:var(--text);text-align:left;box-shadow:none!important}
-:root[data-pstyle=ytm] #recent .chip::before{content:"";width:22px;height:22px;flex:none;background:var(--muted);-webkit-mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>") center/contain no-repeat;mask:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round'><circle cx='12' cy='12' r='9'/><path d='M12 7v5l3 2'/></svg>") center/contain no-repeat}
-:root[data-pstyle=ytm] #recent .chip .x{margin-left:auto;font-size:24px;color:var(--muted);padding:0 6px}
-#browseAll[hidden]{display:none}
-#browseAll h3{font-size:19px;font-weight:700;margin:14px 0 12px}
-#browseGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#browseGrid button{height:74px;border:0;border-radius:8px;color:#fff;font-size:16px;font-weight:700;text-align:left;padding:12px;display:flex;align-items:flex-end;position:relative;overflow:hidden;cursor:pointer}
-#browseGrid button::after{content:"";position:absolute;right:-14px;top:-14px;width:54px;height:54px;border-radius:12px;background:rgba(255,255,255,.18);transform:rotate(22deg)}
 /* bottom bar */
 :root[data-pstyle=ytm] .nav.g{left:0;right:0;margin:0;width:100%;bottom:0;height:calc(60px + env(safe-area-inset-bottom));padding:4px 6px env(safe-area-inset-bottom);gap:0;border-radius:0;background:var(--surface);border:0;border-top:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] .nb{height:52px;border-radius:0;background:none!important;box-shadow:none!important;color:var(--muted)}
@@ -944,13 +792,9 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .nb span{font-size:10.5px;font-weight:500}
 :root[data-pstyle=ytm] .navblob{display:none}
 /* mini player: full-width bar right above the bottom bar */
-:root[data-pstyle=ytm] .mini.g{left:0;right:0;margin:0;width:100%;bottom:calc(60px + env(safe-area-inset-bottom));min-height:50px;padding:3px 8px 4px 10px;border-radius:0;background:var(--surface-2);border:0;border-bottom:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
-:root[data-pstyle=ytm] .mini img{width:40px;height:40px;border-radius:4px}
-:root[data-pstyle=ytm] .mini .mc{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important;width:50px;height:48px}
-:root[data-pstyle=ytm] .mini .mc svg{width:32px;height:32px}
-.mini{touch-action:none}
-#mProg{position:absolute;left:0;right:0;bottom:0;height:2px;background:rgba(255,255,255,.2);pointer-events:none;z-index:3}
-#mProg i{display:block;height:100%;width:0;background:var(--accent)}
+:root[data-pstyle=ytm] .mini.g{left:0;right:0;margin:0;width:100%;bottom:calc(60px + env(safe-area-inset-bottom));min-height:58px;padding:6px 8px 6px 10px;border-radius:0;background:var(--surface-2);border:0;border-bottom:1px solid var(--gborder);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+:root[data-pstyle=ytm] .mini img{width:44px;height:44px;border-radius:4px}
+:root[data-pstyle=ytm] .mini .mc{background:none!important;border:0!important;box-shadow:none!important;backdrop-filter:none!important}
 /* full player */
 :root[data-pstyle=ytm] .art{border-radius:8px;box-shadow:0 6px 22px rgba(0,0,0,.35)}
 :root[data-pstyle=ytm] .ctr .cb{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
@@ -1097,7 +941,7 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] #searchPage .g,:root[data-pstyle=ytm] #libraryPage .g{background:var(--surface-2);border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] .sp .g{background:none;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
 :root[data-pstyle=ytm] #searchPage .pill.g,:root[data-pstyle=ytm] #libraryPage .pill.g,:root[data-pstyle=ytm] #searchPage .status.g,:root[data-pstyle=ytm] #libraryPage .status.g{background:none;padding:0}
-:root[data-pstyle=ytm] #homePage .wrap,:root[data-pstyle=ytm] #searchPage .wrap,:root[data-pstyle=ytm] #libraryPage .wrap{padding-top:calc(env(safe-area-inset-top) + 8px)}
+:root[data-pstyle=ytm] #searchPage .wrap,:root[data-pstyle=ytm] #libraryPage .wrap{padding-top:calc(env(safe-area-inset-top) + 8px)}
 :root[data-pstyle=ytm] .sbox.g{height:46px;border-radius:10px;margin:6px 0 14px;padding:0 6px 0 14px}
 :root[data-pstyle=ytm] .sbox:focus-within{outline:2px solid var(--text);outline-offset:-2px}
 :root[data-pstyle=ytm] #libraryPage .section,:root[data-pstyle=ytm] #searchHeading{margin:10px 0 12px;align-items:flex-end}
@@ -1120,39 +964,11 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .sp .acct .sb{background:var(--bg);box-shadow:none}
 :root[data-pstyle=ytm] .seg{border-radius:10px}
 :root[data-pstyle=ytm] .seg button{border-radius:8px}
-@media (orientation:portrait) and (max-width:767px){
-:root[data-pstyle=ytm] .pbg{display:none}
-:root[data-pstyle=ytm] .pshade{background:linear-gradient(180deg,var(--at,#1a0d0b) 0,var(--ytB,var(--at,#111)) 100%)}
-/* Ambient light: the cover's colours glow softly behind the player */
-@keyframes ambBreath{0%,100%{opacity:.38}50%{opacity:.58}}
-:root[data-pstyle=ytm][data-ytbg=ambient] .player:not(.morph) .pbg{display:block;filter:blur(90px) saturate(180%) brightness(.95);-webkit-filter:blur(90px) saturate(180%) brightness(.95);animation:ambBreath 9s ease-in-out infinite}
-:root[data-pstyle=ytm][data-ytbg=ambient] .pshade{background:linear-gradient(180deg,#000 0,#050505 100%)}
-:root[data-pstyle=ytm][data-ytbg=ambient] .player.morph .pbg{display:block}
-}
-@media (orientation:portrait) and (max-width:767px){
-:root[data-pstyle=ytm] .avbg{background:linear-gradient(180deg,var(--avA,#161618),var(--avB,#101012))!important;filter:none;-webkit-filter:none}
-:root[data-pstyle=ytm] .avlist{border-top:0}
-:root[data-pstyle=ytm] .avr{border-bottom:0;padding:7px 0;gap:14px}
-:root[data-pstyle=ytm] .avr img{width:56px;height:56px;border-radius:4px}
-:root[data-pstyle=ytm] .avr .t{font-size:16px;font-weight:500;-webkit-line-clamp:1}
-:root[data-pstyle=ytm] .avr .a{font-size:13.5px;opacity:.65;margin-top:3px}
-:root[data-pstyle=ytm] .ymhero::before{height:calc(env(safe-area-inset-top) + 130px);background:linear-gradient(rgba(0,0,0,.6),rgba(0,0,0,.25) 60%,transparent)}
-}
-@media (orientation:portrait) and (max-width:767px){
-:root[data-pstyle=ytm] body:not(.fp) #topfade{display:none!important}
-/* song card: only the flat status-bar strip, no fade going down into the page */
-:root[data-pstyle=ytm] body.fp #topfade{height:env(safe-area-inset-top);background:transparent!important}
-/* album / playlist page: the cover runs under the status bar like on Home (the layer reaches above the screen edge so iPhone paints it there) */
-:root[data-pstyle=ytm] #ymMood{top:calc(-1*env(safe-area-inset-top))}
-:root[data-pstyle=ytm] body.ymo #ymMood{position:absolute;top:0;left:0;right:0;bottom:auto;min-height:100vh;overflow:visible}
-:root[data-pstyle=ytm] body.ymo .page,:root[data-pstyle=ytm] body.ymo #topbar,:root[data-pstyle=ytm] body.ymo #tabRow,:root[data-pstyle=ytm] body.ymo #homeBar{display:none!important}
-:root[data-pstyle=ytm] .ymhero{aspect-ratio:auto;height:calc(100vw + env(safe-area-inset-top))}
-}
-@media (orientation:portrait){:root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}}
+:root[data-pstyle=ytm].fpl,:root[data-pstyle=ytm].fpl body{overflow:hidden!important}
 :root[data-pstyle=ytm] .artitle{display:block;padding:calc(env(safe-area-inset-top) + 14px) 4px 10px}
 :root[data-pstyle=ytm] .artitle h1{margin:0;font-size:34px;font-weight:800;letter-spacing:-.8px;color:var(--text)}
 :root[data-pstyle=ytm] .artitle p{margin:4px 0 0;font-size:14px;color:var(--muted)}
-:root[data-pstyle=ytm] #emProf{display:none!important;width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;margin-left:4px;align-self:center}
+:root[data-pstyle=ytm] #emProf{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;margin-left:4px;align-self:center}
 :root[data-pstyle=ytm] #emProf svg{width:20px;height:20px}
 :root[data-pstyle=ytm] .ymchips{display:flex;gap:8px;overflow-x:auto;padding:2px 16px;margin:0 -16px 18px;scrollbar-width:none}
 :root[data-pstyle=ytm] .ymchips::-webkit-scrollbar{display:none}
@@ -1200,13 +1016,13 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 :root[data-pstyle=ytm] .ympl .emr{width:100%;padding:6px 0}
 }
 </style>
-<link rel="preconnect" href="https://www.youtube.com"><link rel="preconnect" href="https://i.ytimg.com"><link rel="preconnect" href="https://rr1---sn-ab5l6n7y.googlevideo.com" crossorigin></head>
+</head>
 <body>
 <div id="bg" aria-hidden="true"></div>
 <div id="bgDim" aria-hidden="true"></div>
 
 <div id="topbar">
-  <header class="header"><div class="brand">SOUND<span>FLOW</span></div><button id="dkSearch" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>Search songs, albums, artists</button></header>
+  <header class="header"><div class="brand">SOUND<span>FLOW</span></div></header>
 </div>
 <div id="tabRow"><div class="hb"><div class="section">
   <span class="pill g tpill"><button class="ttl on" data-go="home" type="button">Home</button></span>
@@ -1259,7 +1075,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       </button>
     </form>
     <div class="chips" id="recent" hidden></div>
-    <div id="browseAll"><h3>Browse all</h3><div id="browseGrid"></div></div>
     <div class="section" id="searchHeading" hidden>
       <span class="pill g"><h2>Results</h2></span>
       <span class="status g" id="searchStatus">Search songs</span>
@@ -1400,7 +1215,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 </section>
 
 <div class="mini g" id="mini">
-  <div id="mProg"><i id="mProgF"></i></div>
   <img id="mThumb" alt="">
   <div class="mi" id="mInfo"><div class="mt" id="mTitle">Song</div><div class="ma" id="mArtist">Artist</div></div>
   <button class="mc" id="mPlay" type="button" aria-label="Play or pause"><svg id="mIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4v16l13-8z"/></svg></button>
@@ -1434,8 +1248,6 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       <h3>Appearance</h3>
       <div class="row"><div><b>App Design</b></div></div>
       <div class="seg" data-k="pstyle"><button data-v="apple">Apple UI</button><button data-v="ytm">YT Music UI</button></div>
-      <div class="row"><div><b>Player Background</b><small style="display:block;margin-top:2px">YT Music UI: Default or soft Ambient light from the cover</small></div></div>
-      <div class="seg" data-k="ytbg"><button data-v="black">Default</button><button data-v="ambient">Ambient light</button></div>
       <div class="row"><div><b>Country</b><small style="display:block;margin-top:2px">Mix: Hindi + Bangla · Bangla: only Bangla songs, everywhere</small></div></div>
       <div class="seg" data-k="country"><button data-v="both">Mix</button><button data-v="BD">Bangla</button></div>
       <div class="em-only">
@@ -1575,7 +1387,6 @@ const deskMQ=matchMedia('(hover:hover) and (pointer:fine)');
 const PMQ=matchMedia('(orientation:portrait) and (max-width:767px)');
 const emOn=()=>S.pstyle==='ember'&&PMQ.matches;
 const ytmOn=()=>S.pstyle==='ytm'&&PMQ.matches; /* YT Music UI (phone, portrait) */
-const ymH=()=>S.pstyle==='ytm'&&(PMQ.matches||deskMQ.matches); /* YT Music home page (shelves, chips): phone portrait and desktop */
 PMQ.addEventListener&&PMQ.addEventListener('change',()=>{try{apply()}catch(e){}});
 const isDesk=()=>deskMQ.matches;
 
@@ -1645,7 +1456,7 @@ function goBack(){
 addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 
 /* ---------- SETTINGS ---------- */
-const DEF={theme:'system',accent:'#0a84ff',preset:'auto',gb:20,ga:55,r:16,cols:2,photoTop:'',bgBlur:0,bgDim:0,thumb:'round',anim:'on',labels:'on',font:'system',saver:'off',lyEn:'system',lyBn:'system',pstyle:'ytm',ytbg:'black',embg:'off',country:'both'};
+const DEF={theme:'system',accent:'#0a84ff',preset:'auto',gb:20,ga:55,r:16,cols:2,photoTop:'',bgBlur:0,bgDim:0,thumb:'round',anim:'on',labels:'on',font:'system',saver:'off',lyEn:'system',lyBn:'system',pstyle:'apple',embg:'off',country:'both'};
 
 const LYEN={
   system:'-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif',
@@ -1804,10 +1615,9 @@ function apply(){
   st.setProperty('--gb',S.gb+'px');
   st.setProperty('--r',S.r+'px');
   st.setProperty('--cols',S.cols===4?1:S.cols);
-  d.dataset.list=(S.cols===4||ymH())?'on':'off';
+  d.dataset.list=(S.cols===4||ytmOn())?'on':'off';
   d.dataset.cols=S.cols;
   d.dataset.thumb=S.thumb;
-  d.dataset.ytbg=S.ytbg==='ambient'?'ambient':'black';
   d.dataset.pstyle=S.pstyle==='ytm'?'ytm':'apple';
   try{embgSync()}catch(e){}
   try{applyPStyle()}catch(e){}
@@ -2339,7 +2149,6 @@ const fmt=s=>{
 function setProg(p){
   p=Math.max(0,Math.min(100,p));
   seek.style.setProperty('--p',p+'%');
-  {const mf=document.getElementById('mProgF');if(mf)mf.style.width=p+'%'}
   try{emRingSet(p)}catch(e){}
   if(waveFill)waveFill.style.transform='scaleX('+(p/100)+')';
 }
@@ -2761,16 +2570,7 @@ function paintTint(col){
   try{if(embgOn()&&EMTOP)col=EMTOP}catch(e){}   /* Studio with own picture: status bar = picture colour */
 
   const st=document.documentElement.style;
-  let tc=auroraTone(col);
-  /* YouTube Music style: one dominant colour of the cover, made deep and dark, nearly flat top to bottom (no blurred photo) */
-  if(S.pstyle==='ytm'&&PMQ.matches){
-    const m=String(col).match(/\d+(\.\d+)?/g);
-    if(m&&m.length>=3){
-      const r=+m[0],g=+m[1],bl=+m[2],L=.299*r+.587*g+.114*bl,sat=x=>Math.max(0,Math.min(255,L+(x-L)*1.1));
-      const dk=k=>'rgb('+[r,g,bl].map(x=>Math.round(sat(x)*k)).join(',')+')';
-      tc=dk(.28);$("player").style.setProperty("--ytB",dk(.17));
-    }
-  }
+  const tc=auroraTone(col);
   st.backgroundImage='none';
   st.backgroundColor=tc;
   setThemeColor(tc);
@@ -3102,20 +2902,7 @@ function syncVideo(){
   }
   $('vdBtn').classList.toggle('on',vidMode);
   $('vdBtn').classList.toggle('dis',isLoc());
-  const miniShow=vidMode&&mode==='mini'&&!dk&&!isLoc()&&idx>=0&&$('mini').classList.contains('visible');
-  if(!show&&miniShow){
-    const t=$('mThumb').getBoundingClientRect();
-    if(t.width>4){
-      const w=t.width,h=t.height,vh=Math.round(w*9/16);
-      box.style.transform='';box.style.background='#000';box.style.right='auto';box.style.bottom='auto';
-      box.style.left=t.left+'px';box.style.top=t.top+'px';box.style.width=w+'px';box.style.height=h+'px';
-      box.style.borderRadius='4px';box.style.pointerEvents='none';box.classList.add('vid');
-      ytFrame(w/1920);{const f=box.querySelector('iframe');if(f)f.style.top=Math.round((h-vh)/2)+'px'}$('yfs').hidden=true;
-      return;
-    }
-  }
   if(!show){
-    box.style.pointerEvents='';
     box.classList.remove('vid');
     box.style.left=box.style.top=box.style.width=box.style.height=box.style.right=box.style.bottom='';
     ytFrame(200/1920);
@@ -3140,14 +2927,13 @@ function syncVideo(){
     try{if(apiReady)yt.setPlaybackQuality(ytQ())}catch(e){}
     return;
   }
-  box.style.transform='';box.style.background='';box.style.borderRadius='';box.style.pointerEvents='';
+  box.style.transform='';box.style.background='';box.style.borderRadius='';
   const r=az.getBoundingClientRect();
   /* Fit a true 16:9 video in the middle of the left column.
      In landscape it can use the full column width (no 520px cap), same spot as the album art. */
   const land=innerWidth>innerHeight;
-  const full=!land&&!dk&&S.pstyle==='ytm';   /* YT Music UI, phone portrait: the video runs edge to edge */
-  const vw=full?innerWidth:R(Math.min(r.width,r.height*16/9,land?9999:520)),vh=R(vw*9/16);
-  const vl=full?0:R(r.left+(r.width-vw)/2),vt=R(r.top+(r.height-vh)/2);
+  const vw=R(Math.min(r.width,r.height*16/9,land?9999:520)),vh=R(vw*9/16);
+  const vl=R(r.left+(r.width-vw)/2),vt=R(r.top+(r.height-vh)/2);
   box.style.right='auto';box.style.bottom='auto';
   box.style.left=vl+'px';box.style.top=vt+'px';
   box.style.width=vw+'px';box.style.height=vh+'px';
@@ -3252,7 +3038,7 @@ function ytmBuild(){
   let shown=null,loading=false;
   const row=(v,i)=>{
     const r=document.createElement('button');r.type='button';r.className='qr'+(shown&&shown.cur===i?' cur':'');
-    const im=document.createElement('img');im.alt='';im.decoding='async';if(i>14)im.loading='lazy';im.src=thumbOf(v);
+    const im=document.createElement('img');im.alt='';im.loading='lazy';im.src=thumbOf(v);
     const t=document.createElement('b');t.textContent=sName(v)||v.title||'';
     const a=document.createElement('span');a.textContent=v.author||'';
     r.append(im,t,a);
@@ -3283,20 +3069,6 @@ function ytmBuild(){
       if(songs&&songs.length>1&&queue===q0&&idx===i0){songs._keep=1;queue=songs;idx=0;shown={id:cur.videoId,songs,cur:0}}   /* Next / Previous now follow the list on the sheet */
     }finally{loading=false;render();try{const c=queue[idx];if(c&&(!shown||shown.id!==c.videoId)&&!(shown&&shown.songs.some(x=>x.videoId===c.videoId)))setTimeout(()=>window.ytmSong&&window.ytmSong(),300)}catch(e){}}
   }
-  /* the sheet is prepared in the background for every song, so opening it never shows "loading" */
-  let preT=0;
-  window.ytmPre=()=>{
-    if(S.pstyle!=='ytm'||!PMQ.matches)return;
-    clearTimeout(preT);
-    preT=setTimeout(()=>{
-      try{
-        const cur=queue[idx];if(!cur||cur.local||loading)return;
-        if(!shown||shown.songs!==queue)build();
-        else if(list.children.length!==shown.songs.length){shown.cur=idx;render()}
-        else{shown.cur=idx;render(true)}
-      }catch(e){}
-    },350);
-  };
   const setP=p=>{const pl2=$('player');if(pl2)pl2.style.setProperty('--qp',p.toFixed(3))};
   const plr=$('player');
   const openQ=()=>{qp.classList.add('open');plr.classList.add('qo');setP(1);build()};
@@ -3361,7 +3133,7 @@ function ytmBuild(){
   };
   window.ytmCloseQ=closeQ;
   /* the three-dot menu */
-  $('emMore').addEventListener('click',()=>{if(S.pstyle==='apple'||S.pstyle==='ytm')$('emMenu').classList.toggle('open')});
+  $('emMore').addEventListener('click',()=>{if(S.pstyle==='apple')$('emMenu').classList.toggle('open')});
   sync();
 }
 function applyPStyle(){
@@ -3382,7 +3154,7 @@ function applyPStyle(){
   waveEl=$('wave');waveFill=waveEl&&waveEl.firstChild;
   try{emLayout(emOn())}catch(e){}
   if(ytmOn()){try{ytmIcons(true)}catch(e){}}
-  try{emWire();emPlace(emOn()||ymH());if(emOn()||ymH())buildEmber()}catch(e){}
+  try{emWire();emPlace(emOn()||ytmOn());if(emOn()||ytmOn())buildEmber()}catch(e){}
   try{if(on){buildAgain()}if(au&&S.pstyle==='aurora'){if(queue[idx])setHomeTint(queue[idx])}else document.documentElement.style.removeProperty('--ht')}catch(e){}
   try{if(mode==='full'&&curTint)paintTint(curTint)}catch(e){}
   if(au&&S.pstyle==='aurora'){try{updPeeks();if(queue[idx])buildWave(queue[idx])}catch(e){}}
@@ -3491,7 +3263,7 @@ function emRender(){
   Object.keys(emSecs).forEach(k=>{if(!keep.has(k)){emSecs[k].el.remove();delete emSecs[k]}});
 }
 function emSee(sh){
-  if(ymH()){try{chipBtns[sh.chip].click()}catch(e){}window.scrollTo(0,0);return}
+  if(ytmOn()){try{chipBtns[sh.chip].click()}catch(e){}window.scrollTo(0,0);return}
   document.documentElement.dataset.emsee='on';
   $('emSeeT').textContent=sh.n;
   if(chip!==sh.chip){try{chipBtns[sh.chip].click()}catch(e){}}
@@ -3536,7 +3308,7 @@ async function emLoad(){
     if(Object.keys(got).length){emFresh=true;try{LS.set(EM_KEY,emData)}catch(e){}}
   }finally{emLoading=false}
 }
-function emRefresh(){if(ymH())return ymRefresh();emFresh=false;return emLoad()}
+function emRefresh(){if(ytmOn())return ymRefresh();emFresh=false;return emLoad()}
 
 /* ---------- YT Music UI home: the real YouTube Music layout, filled with songs from our own search ---------- */
 const YM_KEY='sf_ym_v2';
@@ -3649,7 +3421,7 @@ function ymVisible(sec){
   }
   const c=ymData[sec.id];
   if(c&&!sec.shown){ymFill(sec,c);sec.shown=1}
-  if(!ymRev[sec.id]||sec.forced){ymRev[sec.id]=1;sec.forced=false;ymLoad(sec,true)}
+  if(!ymRev[sec.id]||sec.forced){ymRev[sec.id]=1;const f=sec.forced;sec.forced=false;if(c&&!f&&sec.shown)return;ymLoad(sec,!!f)}
 }
 function ymList(title,id){
   const l=ymData[id]||[],flat=l.length&&l[0].songs?l.flatMap(x=>x.songs):l,d=(ymSecs[id]&&ymSecs[id].def)||{};
@@ -3658,51 +3430,21 @@ function ymList(title,id){
 function ymBack(){if(ymLayer)history.back();else ymClose()}
 function ymClose(){
   const m=$('ymMood');
-  ymUntint();
   ymLayer=false;ymTok++;if(ymIO){ymIO.disconnect();ymIO=null}
   document.querySelectorAll('.ymchip.on').forEach(c=>c.classList.remove('on'));
   if(m.hidden)return;
-  if(document.body.classList.contains('ymo')){const cur=scrollY;document.body.classList.remove('ymo');m.style.position='fixed';m.style.top=(-cur)+'px';m.style.left='0';m.style.right='0';m.style.bottom='0';m.style.overflow='hidden';window.scrollTo(0,ymY)}
   m.style.transition='transform .28s cubic-bezier(.22,1,.36,1)';m.style.transform='translateX(100%)';
-  setTimeout(()=>{if(!ymLayer){m.hidden=true;m.style.transform='';m.style.transition='';m.style.position=m.style.top=m.style.left=m.style.right=m.style.bottom=m.style.overflow=''}},300);
+  setTimeout(()=>{if(!ymLayer){m.hidden=true;m.style.transform='';m.style.transition=''}},300);
 }
-let ymIO=null,ymTok=0,ymLayer=false,ymY=0;
-const ymDoc=()=>S.pstyle==='ytm'&&PMQ.matches;
+let ymIO=null,ymTok=0,ymLayer=false;
 const ymLists=(()=>{try{return LS.get('sf_ym_lists2',{})||{}}catch(e){return{}}})();
 let ymSaveT=0;
 const ymSaveLists=()=>{clearTimeout(ymSaveT);ymSaveT=setTimeout(()=>{try{const ks=Object.keys(ymLists).sort((a,b)=>ymLists[b].t-ymLists[a].t);ks.slice(12).forEach(k=>delete ymLists[k]);LS.set('sf_ym_lists2',ymLists)}catch(e){}},800)};
 const YM_BACK='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>';
 const YM_SHUF='<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>';
 /* open one option / album / playlist as its own screen: big cover, title, play, all songs, more while you scroll */
-/* album / playlist screen (YouTube Music style): the status bar takes the colour of the cover's top edge and fades into it, like the artist page */
-let ymTinted=false,ymTintOn=false;
-function ymTintCover(v){
-  return;
-  if(S.pstyle!=='ytm'||!PMQ.matches||!v||ymTinted)return;
-  ymTinted=true;
-  (async()=>{
-    let im=null;const u=thumbOf(v);
-    for(const x of [u,'https://wsrv.nl/?url='+encodeURIComponent(String(u).replace(/^https?:\/\//,''))+'&w=96&output=jpg']){try{im=await loadCorsImg(x);break}catch(e){}}
-    if(!im||$('ymMood').hidden||mode==='full'||avOpen)return;
-    const c=document.createElement('canvas');c.width=12;c.height=4;const x=c.getContext('2d',{willReadFrequently:true});
-    x.drawImage(im,0,0,im.naturalWidth,Math.max(1,im.naturalHeight*.16),0,0,12,4);
-    const dd=x.getImageData(0,0,12,4).data;let r=0,g=0,b=0,n=0;
-    for(let i=0;i<dd.length;i+=4){r+=dd[i];g+=dd[i+1];b+=dd[i+2];n++}
-    const d=ytmDeep('rgb('+Math.round(r/n)+','+Math.round(g/n)+','+Math.round(b/n)+')',.55,.3);if(!d)return;
-    const col=d[0];
-    document.documentElement.style.backgroundColor=col;setThemeColor(col);
-    const old=$('topfade'),nw=document.createElement('div');nw.id='topfade';nw.style.setProperty('--pt',col);old.after(nw);old.remove();
-    document.body.classList.add('avo');ymTintOn=true;
-  })();
-}
-function ymUntint(){
-  ymTinted=false;if(!ymTintOn)return;ymTintOn=false;
-  if(avOpen||mode==='full')return;
-  document.body.classList.remove('avo');
-  try{document.documentElement.style.backgroundColor=lastTop;syncTop()}catch(e){}
-}
 async function ymOpen(title,q,btn,seed){
-  const my=++ymTok;ymTinted=false;
+  const my=++ymTok;
   if(ymIO){ymIO.disconnect();ymIO=null}
   document.querySelectorAll('.ymchip.on').forEach(c=>c.classList.remove('on'));
   if(btn)btn.classList.add('on');
@@ -3715,8 +3457,6 @@ async function ymOpen(title,q,btn,seed){
   for(let i=0;i<6;i++)sk.append(ymEl('div','ymsr'));
   m.append(bk,hero,tt,mt,ac,box,sk);
   const wasOpen=!m.hidden;
-  m.style.position=m.style.top=m.style.left=m.style.right=m.style.bottom=m.style.overflow='';
-  if(ymDoc()){if(!document.body.classList.contains('ymo'))ymY=scrollY;document.body.classList.add('ymo');window.scrollTo(0,0)}
   m.hidden=false;m.scrollTop=0;
   if(!wasOpen){m.style.transition='none';m.style.transform='translateX(100%)';void m.offsetWidth;m.style.transition='transform .3s cubic-bezier(.22,1,.36,1)';m.style.transform=''}
   else{m.style.transition='';m.style.transform=''}
@@ -3725,7 +3465,6 @@ async function ymOpen(title,q,btn,seed){
   let page=0,busy=false,dry=0,done=false;
   const refresh=()=>{
     hero.replaceChildren(...ymCo(list).children);
-    ymTintCover(list[0]);
     mt.textContent='Playlist • '+list.length+(done?'':'+')+' songs';
   };
   const playRow=i=>{playMini(i,list);if(queue[idx]&&queue[idx].videoId===list[i].videoId)queue._src=list};
@@ -3742,7 +3481,7 @@ async function ymOpen(title,q,btn,seed){
   (seed||[]).forEach(add);
   const c=ymLists[key];
   if(c){c.songs.forEach(add);page=c.pg||0}
-  if(list.length){sk.hidden=true;refresh();ymTintCover(list[0])}
+  if(list.length){sk.hidden=true;refresh()}
   const more=async()=>{
     if(busy||done||my!==ymTok)return;busy=true;
     try{
@@ -3758,7 +3497,7 @@ async function ymOpen(title,q,btn,seed){
     if(done)sk.remove();
     else if(sk.getBoundingClientRect().top<innerHeight+800)more();
   };
-  ymIO=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{root:ymDoc()?null:m,rootMargin:'800px 0px'});
+  ymIO=new IntersectionObserver(es=>{if(es[0].isIntersecting)more()},{root:m,rootMargin:'800px 0px'});
   ymIO.observe(sk);
   more();
 }
@@ -3858,8 +3597,8 @@ function ymRefresh(){
 }
 
 function buildEmber(){
-  if(ymH()){ymBuild();return}
-  if(S.pstyle!=='ember'&&!ymH())return;
+  if(ytmOn()){ymBuild();return}
+  if(S.pstyle!=='ember'&&!ytmOn())return;
   $('emHero').hidden=true;$('emS2').hidden=true;$('emT').hidden=true;
   emCacheLoad();emRender();emLoad();
 }
@@ -3937,7 +3676,6 @@ function emQueue(){clearTimeout(emT);emT=setTimeout(buildEmber,160)}
 function emWire(){
   const q=(i,f)=>{const e=$(i);if(e&&!e._em){e._em=1;e.addEventListener('click',f)}};
   q('emArt',()=>{const b=document.querySelector('.ttl[data-go=artists]');if(b)b.click()});
-  {const sl=document.querySelector('.stlogo');if(sl)sl.onclick=()=>{const b=document.querySelector('.nb[data-tab=profile]');if(b)b.click()}}
   q('emProf',()=>{const b=document.querySelector('.nb[data-tab=profile]');if(b)b.click()});
   q('emSearch',()=>{const b=document.querySelector('.nb[data-tab=artists]');if(b)b.click()});
   q('emFilt',()=>{const sl=$('emChipSlot');const o=sl.classList.toggle('open');$('emFilt').classList.toggle('on',o)});
@@ -4164,7 +3902,6 @@ const warmSeen=new Map();
 function warmNear(){
   try{
     const n=queue.length;if(!n||idx<0)return;
-    try{window.ytmPre&&window.ytmPre()}catch(e){}
     for(let d=-4;d<=6;d++){
       const v=queue[((idx+d)%n+n)%n];if(!v||v.local)continue;
       const u=thumbOf(v);if(!u||warmSeen.has(u))continue;
@@ -4232,13 +3969,12 @@ function showFull(){
     resetPlayerStyles(wasDragged);
     $('player').classList.remove('active');
     $('mini').classList.add('visible');
-    [60,450].forEach(t=>setTimeout(syncVideo,t));
     /* PERF: apply() is heavy (restyles the whole app). It used to run before the closing
        animation could start = the hitch. Now it runs after the animation has begun. */
     requestAnimationFrame(()=>setTimeout(()=>{
       if(mode==='full')return;
       apply();
-      try{if(avOpen&&avCol)avTint(avCol,1)}catch(e){}
+      try{if(avOpen&&avCol)avTint(avCol)}catch(e){}
     },40));
   });
 }
@@ -4262,8 +3998,7 @@ function closePlayer(){
   resetProg();
 }
 
-let lastSwT=0,swTimer=0;
-function playAt(i,list,deferUI,lazy){
+function playAt(i,list,deferUI){
   if(list)artistPlaybackName=(avOpen&&list===ART.videos&&avA)?avA.n:'';
   let smartFirst=false;
   /* a song tapped in Home / Search plays on its own and is followed by similar songs (same artist + language), not by the next random card */
@@ -4279,22 +4014,13 @@ function playAt(i,list,deferUI,lazy){
 
   idx=i;
   /* start the audio FIRST - the screen work below (history, cover, colours) must not delay the sound */
-  clearTimeout(swTimer);
-  const nowT=Date.now(),rapid=!!lazy&&nowT-lastSwT<1100;
-  if(lazy)lastSwT=nowT;
-  const startAudio=()=>{
+  if(!v.local){
     playing=false;
     try{au.pause()}catch(e){}
     msMode(false);
     kickAbort=false;
     if(apiReady){yt.loadVideoById({videoId:v.videoId,startSeconds:0,suggestedQuality:ytQ()});try{yt.playVideo()}catch(e){}kickYT(v.videoId)}
     else{pending=v.videoId;ensureYTApi();makeYT()}
-  };
-  if(!v.local){
-    if(lazy){
-      /* many swipes in a row: the screen follows every swipe at once, the previous song keeps playing until the song you stop at starts */
-      swTimer=setTimeout(()=>{if(queue[idx]===v)startAudio()},420);
-    }else startAudio();
   }
   if(smartFirst){const q0=queue;setTimeout(()=>{if(queue===q0)smartMore()},500)}
   const ui=()=>{
@@ -4306,7 +4032,7 @@ function playAt(i,list,deferUI,lazy){
     icons();
     setTimeout(()=>addHist(v),150);
   };
-  if(deferUI&&!v.local&&!rapid)setTimeout(ui,60);else ui();
+  if(deferUI&&!v.local)setTimeout(ui,60);else ui();
 
   if(v.local){
     pending=null;
@@ -4612,145 +4338,28 @@ on('mClose',closePlayer);
 on('mInfo',()=>{if(mode==='mini')showFull()});
 /* mini player: swipe left = next song, swipe right = previous song. Only the cover and the title move; the bar stays still. */
 (function(){
-  const mini=$('mini'),mv=[$('mThumb'),$('mInfo')];let x0=0,y0=0,dx=0,drag=0,sup=0,gh=null,gd=0,busy=0,bk=null,dy=0,sy=0;
-  const put=(t,tr)=>mv.forEach(e=>{e.style.transition=tr||'none';e.style.transform=t});
-  const btns=()=>[$('mPlay'),$('mClose')];
-  /* YouTube Music style open / close: the whole card follows the finger from the mini bar; the mini cover grows into the big cover,
-     the mini row travels up with the card top and fades, the page dims behind it */
-  let art0=null,F0=null,T0=null,YB=null;
-  const clamp=v=>Math.max(0,Math.min(1,v));
-  function mStart(){
-    const P=$('player'),A=$('az'),mt=$('mThumb');
-    sy=mini.getBoundingClientRect().top;
-    P.style.setProperty('--mbg',getComputedStyle(mini).backgroundColor);
-    if(!$('mdim')){const d=document.createElement('div');d.id='mdim';d.style.cssText='position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:9998';document.body.appendChild(d)}
-    P.classList.add('morph');P.style.visibility='visible';P.style.transition='none';P.style.transform='none';
-    art0={t:A.style.transform,o:A.style.transformOrigin,tr:A.style.transition};
-    A.style.transition='none';A.style.transform='';A.style.transformOrigin='0 0';
-    F0=mt.getBoundingClientRect();T0=A.getBoundingClientRect();
-    YB=null;
-    if(vidMode&&!isLoc()&&idx>=0&&!isDesk()){
-      const yb=$('yt'),land=innerWidth>innerHeight,full=!land&&S.pstyle==='ytm';
-      const vw=full?innerWidth:Math.min(T0.width,T0.height*16/9,land?9999:520),vh=vw*9/16;
-      const vl=full?0:T0.left+(T0.width-vw)/2,vt=T0.top+(T0.height-vh)/2;
-      yb.style.transition='none';yb.style.transform='';yb.style.right='auto';yb.style.bottom='auto';
-      yb.style.left=vl+'px';yb.style.top=vt+'px';yb.style.width=vw+'px';yb.style.height=vh+'px';
-      yb.style.borderRadius='';yb.style.pointerEvents='none';yb.classList.add('vid');yb.style.transformOrigin='0 0';
-      ytFrame(vw/1920);
-      YB={left:vl,top:vt,width:vw,height:vh};
-    }
-    mini.style.zIndex='10000';const nv=document.querySelector('.nav');if(nv)nv.style.zIndex='10001';
-    mSet(0);
-  }
-  function mSet(p,anim){
-    const P=$('player'),A=$('az'),Y=sy*(1-p),tr=anim?'transform .42s cubic-bezier(.32,.72,0,1),opacity .3s ease':'none';
-    const kx=F0.width/Math.max(1,T0.width),ky=F0.height/Math.max(1,T0.height),scx=kx+(1-kx)*p,scy=ky+(1-ky)*p;
-    const Dx=F0.left+(T0.left-F0.left)*p,Dy=F0.top+(T0.top-F0.top)*p;
-    A.style.transition=tr;A.style.transform='translate('+(Dx-T0.left)+'px,'+(Dy-(T0.top+Y))+'px) scale('+scx+','+scy+')';
-    if(YB){const yb=$('yt');yb.style.transition=anim?'transform .42s cubic-bezier(.32,.72,0,1),opacity .3s ease':'none';yb.style.transform='translate('+(Dx+(YB.left-T0.left)*scx-YB.left)+'px,'+(Dy+(YB.top-T0.top)*scy-YB.top)+'px) scale('+scx+','+scy+')';}
-    P.style.transition=tr;P.style.transform='translate3d(0,'+Y+'px,0)';
-    const r=Math.round(18*(1-p));P.style.borderRadius=r+'px '+r+'px 0 0';
-    mini.style.transition=tr;mini.style.transform='translate3d(0,'+(-sy*p)+'px,0)';mini.style.opacity=String(1-clamp(p*3));
-    $('mThumb').style.opacity=String(1-clamp(p*6));
-    const nv=document.querySelector('.nav');if(nv){nv.style.transition=anim?'opacity .3s ease':'none';nv.style.opacity=String(1-clamp(p*2.5))}
-    const dm=$('mdim');if(dm){dm.style.transition=anim?'opacity .42s ease':'none';dm.style.opacity=String(.6*p)}
-    P.style.setProperty('--mo',String(clamp((p-.25)/.6)));P.style.setProperty('--bo',String(clamp(p*1.6)));
-  }
-  function mClean(keepHidden){
-    const P=$('player'),A=$('az'),mt=$('mThumb');
-    P.classList.remove('morph');
-    ['transition','transform','borderRadius'].forEach(k=>P.style[k]='');if(!keepHidden)P.style.visibility='';
-    P.style.removeProperty('--mo');P.style.removeProperty('--bo');P.style.removeProperty('--mbg');
-    const dm=$('mdim');if(dm)dm.remove();
-    if(art0){A.style.transform=art0.t;A.style.transformOrigin=art0.o;A.style.transition=art0.tr;art0=null}
-    mt.style.opacity='';
-    if(YB){const yb=$('yt');yb.style.transition='none';yb.style.transform='';yb.style.transformOrigin='';yb.style.opacity='';requestAnimationFrame(()=>{yb.style.transition=''});YB=null}
-    const nv=document.querySelector('.nav');if(nv){nv.style.zIndex='';nv.style.opacity='';nv.style.transition='none';requestAnimationFrame(()=>requestAnimationFrame(()=>{nv.style.transition=''}))}
-    mini.style.transition='none';mini.style.transform='';mini.style.opacity='';mini.style.zIndex='';
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{mini.style.transition=''}));
-  }
-  function mEnd(open){
-    mSet(open?1:0,true);
-    if(open){try{showFull()}catch(e){}}
-    setTimeout(()=>{mClean();if(!open){try{syncVideo()}catch(e){}}},450);
-  }
-  function rStart(){
-    mini.style.transition='none';mini.classList.add('visible');void mini.offsetWidth;
-    try{document.documentElement.style.backgroundColor=lastTop;setThemeColor(lastTop,false)}catch(e){}
-    mStart();mSet(1);
-  }
-  function rMove(d){mSet(1-clamp(d/(sy*.85)))}
-  function rEnd(close){
-    const P=$('player');
-    if(close){
-      mSet(0,true);
-      setTimeout(()=>{
-        P.style.transition='none';P.style.visibility='hidden';
-        mClean(true);
-        try{history.back()}catch(e){}
-        setTimeout(()=>{P.style.visibility='';P.style.transition=''},700);
-      },440);
-    }else{
-      mSet(1,true);
-      try{if(curTint)paintTint(curTint)}catch(e){}
-      setTimeout(()=>{mClean();try{syncVideo()}catch(e){}mini.style.transition='none';mini.classList.remove('visible');void mini.offsetWidth;mini.style.transition=''},440);
-    }
-  }
-  window.__mm={rs:rStart,rm:rMove,re:rEnd};
-  /* YouTube Music style: the bar stays still, the next / previous song (cover + title) is pushed in by the finger from the side */
-  function ghost(dir){
-    if(gd===dir&&gh)return;
-    killGhost();
-    const n=queue.length;if(n<2)return;
-    const v=queue[(idx+dir+n)%n];if(!v)return;
-    const cs=getComputedStyle(mini);
-    gh=document.createElement('div');
-    gh.style.cssText='position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;pointer-events:none;z-index:0;gap:'+cs.columnGap+';padding:'+cs.padding;
-    const im=$('mThumb').cloneNode(false),inf=$('mInfo').cloneNode(true);
-    im.removeAttribute('id');inf.removeAttribute('id');inf.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
-    im.src=thumbOf(v);inf.querySelector('.mt').textContent=sName(v)||v.title||'';inf.querySelector('.ma').textContent=v.author||'';
-    [im,inf].forEach(e=>{e.style.transform='';e.style.transition='none'});
-    gh.append(im,inf);mini.insertBefore(gh,mini.firstChild);gd=dir;
-    mini.style.overflow='hidden';
-    bk=document.createElement('div');const pb=$('mPlay');
-    bk.style.cssText='position:absolute;top:0;bottom:0;right:0;z-index:1;pointer-events:none;left:'+Math.max(0,pb.offsetLeft-6)+'px;background:'+cs.backgroundColor;
-    mini.insertBefore(bk,gh.nextSibling);
-    btns().forEach(b=>{b.style.position='relative';b.style.zIndex='2'});
-    gh.style.transform='translateX('+(dir*innerWidth)+'px)';
-  }
-  function killGhost(){if(gh){gh.remove();gh=null}if(bk){bk.remove();bk=null}gd=0;mini.style.overflow='';btns().forEach(b=>{b.style.position='';b.style.zIndex=''})}
-  const place=(x)=>{put('translateX('+x+'px)');if(gh)gh.style.transform='translateX('+(x+gd*innerWidth)+'px)'};
-  mini.addEventListener('touchstart',e=>{if(busy||e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=0},{passive:true});
+  const mini=$('mini'),mv=[$('mThumb'),$('mInfo')];let x0=0,y0=0,dx=0,drag=0,sup=0;
+  const put=(t,o,tr)=>mv.forEach(e=>{e.style.transition=tr||'none';e.style.transform=t;e.style.opacity=o});
+  mini.addEventListener('touchstart',e=>{if(e.touches.length!==1)return;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;drag=0},{passive:true});
   mini.addEventListener('touchmove',e=>{
-    if(busy)return;
     const x=e.touches[0].clientX-x0,y=e.touches[0].clientY-y0;
-    if(!drag){if(Math.abs(x)>10&&Math.abs(x)>Math.abs(y)*1.3)drag=1;else if(y<-10&&-y>Math.abs(x)*1.3){drag=2;mStart()}else return}
-    if(drag===2){dy=Math.min(0,y);mSet(Math.min(1,-dy/(sy*.85)));if(e.cancelable)e.preventDefault();return}
-    dx=x;if(dx){ghost(dx<0?1:-1);$('yt').style.visibility='hidden'}
-    place(dx);
+    if(!drag){if(Math.abs(x)>10&&Math.abs(x)>Math.abs(y)*1.3)drag=1;else return}
+    dx=x;put('translateX('+dx+'px)',String(Math.max(.25,1-Math.abs(dx)/260)));
     if(e.cancelable)e.preventDefault();
   },{passive:false});
   mini.addEventListener('touchend',()=>{
-    if(!drag)return;sup=Date.now();
-    if(drag===2){
-      drag=0;const P=$('player');const go2=dy<-70;
-      mEnd(go2);dy=0;return;
-    }
-    drag=0;
-    const W=innerWidth,go=Math.abs(dx)>60&&gh;
-    const tr='transform .24s cubic-bezier(.22,1,.36,1)';
-    if(!go){
-      put('',tr);if(gh){gh.style.transition=tr;gh.style.transform='translateX('+(gd*W)+'px)'}
-      busy=1;setTimeout(()=>{killGhost();mv.forEach(e=>{e.style.transition=''});busy=0;$('yt').style.visibility=''},250);return;
-    }
-    const dir=dx<0?-1:1;busy=1;
-    put('translateX('+(dir*W)+'px)',tr);gh.style.transition=tr;gh.style.transform='translateX(0)';
+    if(!drag)return;drag=0;sup=Date.now();
+    const W=innerWidth,go=Math.abs(dx)>60;
+    if(!go){put('','','transform .18s ease,opacity .18s ease');return}
+    const dir=dx<0?-1:1;
+    put('translateX('+(dir*W*.55)+'px)','0','transform .15s ease-in,opacity .15s ease-in');
     setTimeout(()=>{
       if(dir<0)next();else prev();
-      put('');killGhost();
-      mv.forEach(e=>{e.style.transition=''});busy=0;
-      $('yt').style.visibility='';[80,500].forEach(t=>setTimeout(syncVideo,t));
-    },250);
+      put('translateX('+(-dir*W*.45)+'px)','0');
+      void mini.offsetWidth;
+      put('','','transform .24s cubic-bezier(.22,1,.36,1),opacity .2s ease');
+      setTimeout(()=>mv.forEach(e=>{e.style.transition=''}),280);
+    },150);
   },{passive:true});
   mini.addEventListener('click',e=>{if(Date.now()-sup<400){e.stopPropagation();e.preventDefault()}},true);
 })();
@@ -4820,11 +4429,10 @@ pl.addEventListener('touchmove',e=>{
   if(!drag){
     if(dy>8&&dy>Math.abs(dx)){
       drag=true;
-      if(PMQ.matches&&window.__mm){window.__rm=1;__mm.rs()}else dragBegin();
+      dragBegin();
     }else return;
   }
 
-  if(window.__rm){__mm.rm(Math.max(0,dy));return}
   dragTo(Math.max(0,dy));
 },{passive:false});
 
@@ -4837,9 +4445,7 @@ function endDrag(e){
   const dy=e.changedTouches[0].clientY-ty;
   const v=dy/Math.max(1,Date.now()-tt);
 
-  const cl=mode==='full'&&(dy>120||(v>.6&&dy>40));
-  if(window.__rm){window.__rm=0;__mm.re(cl);return}
-  dragEnd(cl);
+  dragEnd(mode==='full'&&(dy>120||(v>.6&&dy>40)));
 }
 
 pl.addEventListener('touchend',endDrag,{passive:true});
@@ -5238,8 +4844,7 @@ const ARTISTS=[
  {n:'James',r:'Singer · Musician',w:'James Bangladeshi singer Nagar Baul',q:['James songs', 'James hits', 'James bangla songs', 'James new song']},
  {n:'Kazi Shuvo',r:'Singer · Composer',w:'Kazi Shuvo singer',q:['Kazi Shuvo songs', 'Kazi Shuvo hits', 'Kazi Shuvo bangla songs', 'Kazi Shuvo new song']},
  {n:'Hridoy Khan',r:'Singer',w:'Hridoy Khan singer',q:['Hridoy Khan songs','Hridoy Khan bangla songs','Hridoy Khan hits','Hridoy Khan new song']},
- {n:'Guru Randhawa',r:'Singer',w:'Guru Randhawa singer',q:['Guru Randhawa songs','Guru Randhawa hits','Guru Randhawa new song','Guru Randhawa live']},
- {n:'Dev',r:'Actor',w:'Dev Bengali actor Kolkata',s:'dev kolkata song'}
+ {n:'Guru Randhawa',r:'Singer',w:'Guru Randhawa singer',q:['Guru Randhawa songs','Guru Randhawa hits','Guru Randhawa new song','Guru Randhawa live']}
 ];
 const getFavArt=()=>LS.get('sf_fav_art',[]);
 let avOpen=false,avSkip=false,avA=null,avTheme='',avReturnTab='artists';
@@ -5258,7 +4863,7 @@ function arPic(a){
       if(p)return done(p.thumbnail.source);
     }catch(e){}
     try{
-      const l=a.q&&a.q[0]?await fetchSongs(a.q[0],1,new AbortController()):null;
+      const l=await fetchSongs(a.q[0],1,new AbortController());
       if(l&&l[0])return done('https://i.ytimg.com/vi/'+l[0].videoId+'/hqdefault.jpg');
     }catch(e){}
     return done('');
@@ -5335,8 +4940,7 @@ function arTasks(a){
   const blocked=/\b(live|concert|interview|podcast|reaction|review|behind the scenes|press meet)\b/i;
   /* the songs come from the artist's own YouTube Music page: no keyword searches */
   const T=[];
-  if(a.s)[1,2,3,4].forEach(pg=>T.push([a.s,pg]));
-  else [1,2,3,4].forEach(pg=>T.push(['@artist:'+(a.w||a.n),pg]));
+  [1,2,3,4].forEach(pg=>T.push(['@artist:'+(a.w||a.n),pg]));
   return T;
 }
 /* An artist's loaded songs are kept in memory while the app stays open, so going back and
@@ -5391,20 +4995,7 @@ function openAV(a){
 }
 let avCol='';
 /* same system as the full player: status-bar colour + top fade follow the background */
-/* YouTube Music style: the artist page colour is one deep shade of the photo's colour (flat, like the full player) */
-function ytmDeep(col,k1,k2){
-  let m=String(col).match(/\d+(\.\d+)?/g);
-  if(String(col)[0]==='#'&&/^#[0-9a-f]{6}$/i.test(col))m=[parseInt(col.slice(1,3),16),parseInt(col.slice(3,5),16),parseInt(col.slice(5,7),16)];
-  if(!m||m.length<3)return null;
-  const r=+m[0],g=+m[1],b=+m[2],L=.299*r+.587*g+.114*b,sat=x=>Math.max(0,Math.min(255,L+(x-L)*1.1));
-  const dk=k=>'rgb('+[r,g,b].map(x=>Math.round(sat(x)*k)).join(',')+')';
-  return [dk(k1),dk(k2)];
-}
-function avTint(col,deep){
-  if(!deep&&S.pstyle==='ytm'&&PMQ.matches){
-    const d=ytmDeep(col,.62,.34);
-    if(d){col=d[0];const bg=$('avBg');bg.style.setProperty('--avA',d[0]);bg.style.setProperty('--avB',d[1])}
-  }
+function avTint(col){
   avCol=col;
   /* while the full player is open it owns the colours; it re-applies avCol when it minimises */
   if(mode==='full')return;
@@ -5985,11 +5576,7 @@ function renderRecent(){
   });
   syncClr();
 }
-const BROWSE=[['Bangla hits','bangla hit songs',210],['Hindi romantic','hindi romantic songs',340],['Sad songs','sad songs hindi bangla',250],['Lofi chill','lofi chill songs',165],['Party','party dance songs hindi',20],['Old is gold','old hindi songs',35],['Workout','workout songs',130],['Rain songs','rain songs hindi bangla',195],['Arijit Singh','arijit singh songs',290],['Bangla band','bangla band songs',5],['Devotional','devotional songs',48],['Retro bollywood','retro bollywood songs',310]];
-(function(){const g=$('browseGrid');BROWSE.forEach(([n,t,h])=>{const b=document.createElement('button');b.type='button';b.textContent=n;b.style.background='hsl('+h+',55%,34%)';b.onclick=()=>doSearch(t);g.appendChild(b)})})();
-const syncBrowse=()=>{$('browseAll').hidden=!$('searchGrid').hidden||!!q.value.trim()};
 function syncClr(){
-  syncBrowse();
   const has=!!q.value;
   $('clearQ').hidden=!has;
   $('clearRecent').hidden=has||!getRecent().length;
@@ -6014,7 +5601,7 @@ function doSearch(term){
   $('searchMore').hidden=true;
 
   saveRecent(term);
-  $('recent').hidden=true;$('browseAll').hidden=true;
+  $('recent').hidden=true;
   loadSearch(term,1,false);
 }
 
@@ -6034,40 +5621,45 @@ async function loadSearch(term,page,append){
     grid.innerHTML='';
   }
 
-  const PG=append?[page]:[1,2,3,4];
-  let okAny=false,gotAny=false;
-  const ids=new Set(st.videos.map(v=>v.videoId));
-  await Promise.all(PG.map(async pg=>{
-    const data=await fetchSongs(term,pg,ctl);
-    if(st.ctl!==ctl||ctl.signal.aborted||data===null)return;
-    okAny=true;
-    if(!st.videos.length&&!append)grid.innerHTML='';
-    data.forEach(v=>{
-      if(ids.has(v.videoId))return;
-      ids.add(v.videoId);gotAny=true;
-      st.videos.push(v);
-      grid.appendChild(card(v,st.videos.length-1,st.videos));
-    });
-    $('searchStatus').textContent=st.videos.length+' Songs';
-  }));
+  const data=await fetchSongs(term,page,ctl);
+
   if(st.ctl!==ctl||ctl.signal.aborted)return;
+
   st.busy=false;
-  if(!okAny){
+
+  if(data===null){
     if(!append)grid.innerHTML='<div class="empty g">Unable to connect. Please try again.</div>';
     $('searchStatus').textContent='Connection error';
     $('searchMore').hidden=!append;
     $('searchMore').disabled=false;
     return;
   }
-  st.page=PG[PG.length-1];
+
+  if(!append)grid.innerHTML='';
+
+  const ids=new Set(st.videos.map(v=>v.videoId));
+  const fresh=data.filter(v=>!ids.has(v.videoId));
+
+  fresh.forEach(v=>{
+    st.videos.push(v);
+    grid.appendChild(card(v,st.videos.length-1,st.videos));
+  });
+
+  st.page=page;
+
   if(!st.videos.length)grid.innerHTML='<div class="empty g">No songs found.</div>';
+
   $('searchStatus').textContent=st.videos.length+' Songs';
-  $('searchMore').hidden=!st.videos.length;
+  $('searchMore').hidden=!data.length&&!fresh.length;
   $('searchMore').disabled=false;
-  if(gotAny&&st.videos.length<st.cap){
+
+  // Automatically fetch the rest of this 100-song batch in the background.
+  if(data.length && st.videos.length < st.cap){
     st.autoTimer=setTimeout(()=>{
-      if(st.query===term&&!st.busy&&st.videos.length<st.cap)loadSearch(term,st.page+1,true);
-    },0);
+      if(st.query===term&&!st.busy&&st.videos.length<st.cap){
+        loadSearch(term,st.page+1,true);
+      }
+    },80);
   }
 }
 
@@ -6301,7 +5893,6 @@ function openFolder(kind){
   renderLib();
   window.scrollTo(0,0);
   pushLayer(()=>{libView='folders';resetLibQ();renderLib()});
-  layers[layers.length-1].isFolder=true;
 }
 
 function folderCard(name,songs,open,icon){
@@ -6374,7 +5965,7 @@ function renderLib(){
   $('locAdd').hidden=!loc;
 
   $('libTitle').textContent=fav?'Favourites':hist?'Recently Played':loc?'My Files':pl?pl.name:'Library';
-  $('libStatus').textContent=inner?songs.length+' Songs':(5+PL.length)+' Folders';
+  $('libStatus').textContent=inner?songs.length+' Songs':(4+PL.length)+' Folders';
 
   if(loc&&!qs){
     const shown=songs.length;
@@ -6387,7 +5978,6 @@ function renderLib(){
     F.appendChild(folderCard('Favourites',getLiked(),()=>openFolder('fav'),HEART));
     F.appendChild(folderCard('Recently Played',getHist(),()=>openFolder('hist'),CLOCK));
     {const fc=folderCard('Favourite Artists',[],()=>setTab('artists'),HEART);const fa=fc.querySelector('.artist');if(fa)fa.textContent=getFavArt().length+' artists';F.appendChild(fc)}
-    {const rc=folderCard('Reels',[],()=>openReels(),'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="3" width="18" height="18" rx="5"/><path d="M3 8.5h18M9 3l3 5.5M15 3l3 5.5"/><path d="m10 12 5 3-5 3Z" fill="currentColor"/></svg>');rc.querySelector('.artist').textContent='Swipe up for songs';F.appendChild(rc)}
     F.appendChild(folderCard('My Files',getLoc(),()=>openFolder('loc'),FILEI));
     PL.forEach(x=>F.appendChild(folderCard(x.name,x.songs,()=>openFolder('pl:'+x.id),LISTI)));
     return;
@@ -6488,18 +6078,7 @@ document.querySelectorAll('.nb').forEach(b=>{
   b.onclick=()=>{
     const tab=b.dataset.tab;
 
-    if($('ymMood')&&!$('ymMood').hidden&&!spOpen()){
-      ymBack();
-      if(tab!=='home')setTimeout(()=>{if(tab==='profile')openProfile();else navGo(tab)},130);
-      return;
-    }
-
-    /* inside a Library folder: leave the folder first (pops its history layer), then go to the tapped tab.
-       Otherwise a stale folder layer stays in history and Back later 'exits' a folder that is no longer open. */
-    if(!spOpen()&&activeTab==='library'&&libView!=='folders'&&tab!=='library'){
-      const top=layers[layers.length-1];
-      if(top&&top.isFolder){history.back();setTimeout(()=>b.onclick(),90);return}
-    }
+    if(tab==='home'&&$('ymMood')&&!$('ymMood').hidden&&!spOpen()){ymBack();return}
 
     if(tab==='profile'){openProfile();return}
 
@@ -6539,7 +6118,7 @@ function refreshHome(){
     g.busy=false;
   });
 
-  const em=(emOn()||ymH())?emRefresh():null;
+  const em=(emOn()||ytmOn())?emRefresh():null;
   return Promise.all([loadHomeMore(),em]);
 }
 
@@ -7244,13 +6823,6 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
       im.removeAttribute('src');
       av.classList.remove('has');
     }
-    {
-      const ic=document.querySelector('.stlogo i');
-      if(ic){
-        if(u&&u.photoURL){ic.style.setProperty('--ph','url("'+String(u.photoURL).replace(/"/g,'%22')+'")');ic.classList.add('ph')}
-        else{ic.classList.remove('ph');ic.style.removeProperty('--ph')}
-      }
-    }
     info('');
   }
 
@@ -7540,7 +7112,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
   let hs=null;
   document.addEventListener('touchstart',e=>{
     hs=null;
-    if(emOn()||ymH())return;
+    if(emOn()||ytmOn())return;
     if(e.touches.length!==1||activeTab!=='home'||mode==='full'||spOpen()||avOpen)return;
     const tg=e.target;
     if(!tg.closest||!tg.closest('#homePage,#homeBar')||tg.closest('#chips'))return;
@@ -7627,7 +7199,7 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
     /* the sound starts at once (inside the touch); the heavy screen work for the new song follows after the slide has begun */
     const n=queue.length,tgt=(idx+dir+n)%n;
     quickTitle(queue[tgt]);                                  /* the name changes together with the cover */
-    if(!shuf&&n>1&&queue[tgt]&&!queue[tgt].local&&!(isLiveQ(queue)&&dir>0&&idx>=n-1)&&!(dir>0&&idx>=n-1&&!isLiveQ(queue)))playAt(tgt,null,true,true);
+    if(!shuf&&n>1&&queue[tgt]&&!queue[tgt].local&&!(isLiveQ(queue)&&dir>0&&idx>=n-1)&&!(dir>0&&idx>=n-1&&!isLiveQ(queue)))playAt(tgt,null,true);
     else setTimeout(()=>{dir>0?next():prev()},50);
     tm=setTimeout(cleanup,D*1000+60);
   };
@@ -7646,190 +7218,6 @@ document.querySelectorAll('.spb .sec').forEach((sec,index)=>{
 })();
 
 setTimeout(()=>{try{applyPStyle()}catch(e){}},0);
-/* desktop YT Music UI: the search bar at the top opens the Search page */
-(function(){const b=document.getElementById('dkSearch');if(b)b.addEventListener('click',()=>{const n=document.querySelector('.nb[data-tab=search]');if(n)n.click();setTimeout(()=>{const q=document.getElementById('q');q&&q.focus()},120)})})();
-</script>
-<style>
-#rl{position:fixed;inset:0;z-index:9500;background:#000;color:#fff;font-family:inherit}
-#rl[hidden]{display:none}
-#rlFeed{touch-action:none;position:absolute;inset:0;overflow:hidden;overscroll-behavior:none}#rlTrack{position:absolute;left:0;right:0;top:0;height:100%;will-change:transform}
-#rlFeed::-webkit-scrollbar{display:none}
-.rls{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden;background:#000}
-.rls .bg{position:absolute;inset:-20px;background-size:cover;background-position:center;filter:blur(30px) brightness(.75) saturate(1.2);transform:scale(1.1)}
-.rls .fr{position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
-.rls .fr img.th{max-width:100%;max-height:100%;object-fit:contain}
-.rls iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;background:transparent;opacity:0}.rls iframe.ok,.rls iframe.manual{opacity:1}.rls.manual .tap{display:none}.rls iframe.manual{pointer-events:auto;clip-path:inset(36% 22% 36% 22%)}
-.rls .tap{position:absolute;inset:0;z-index:2}
-.rls .cap{position:absolute;z-index:3;left:0;right:0;bottom:0;padding:90px 76px calc(env(safe-area-inset-bottom,0px) + 26px) 18px;background:linear-gradient(transparent,rgba(0,0,0,.78));pointer-events:none}
-.rls .cap b{display:block;font-size:15px;margin-bottom:6px;opacity:.95}
-.rls .cap p{margin:0;font-size:14px;line-height:1.35;opacity:.85;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.rls .pp{position:absolute;z-index:3;left:50%;top:50%;width:76px;height:76px;margin:-38px 0 0 -38px;border-radius:50%;background:rgba(0,0,0,.5);display:none;align-items:center;justify-content:center;pointer-events:none}
-.rls.paused .pp{display:flex}
-#rlTop{position:absolute;z-index:5;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;pointer-events:none}
-#rlTop>*{pointer-events:auto}
-#rlTop h2{margin:0;font-size:19px;font-weight:700;letter-spacing:.2px}
-.rlbtn{width:42px;height:42px;border-radius:50%;border:0;background:rgba(0,0,0,.42);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer}
-.rlbtn svg{width:22px;height:22px}
-#rlVidx{position:absolute;z-index:5;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 34px);display:flex;flex-direction:column;gap:14px}
-#rlSnd.on .off{display:none}#rlSnd:not(.on) .on{display:none}
-#rlVid{position:absolute;z-index:1;top:0;bottom:0;left:0;right:0;pointer-events:none;opacity:0;transition:opacity .18s;background:transparent;overflow:hidden}#rlVid.on{opacity:1}#rlClip{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);overflow:hidden;aspect-ratio:9/16}#rlVid.land #rlClip{aspect-ratio:16/9}#rlClip iframe{position:absolute;left:0;top:-110px;width:100%;height:calc(100% + 220px);border:0;pointer-events:none}@media(min-width:768px){#rlVid{left:calc(50% - 230px);right:calc(50% - 230px)}}
-#rlBar{position:absolute;z-index:5;left:0;right:0;bottom:0;height:3px;background:rgba(255,255,255,.2)}
-#rlBar i{display:block;height:100%;width:0;background:#fff}
-#rlMsg2{position:absolute;z-index:4;left:0;right:0;top:50%;text-align:center;font-size:15px;opacity:.85;pointer-events:none}
-@media(min-width:768px){.rls{max-width:460px;margin:0 auto}#rlFeed{background:#000}#rlSide{right:calc(50% - 230px + 12px)}}
-</style>
-<div id="rl" hidden role="dialog" aria-modal="true" aria-label="Reels">
-  <div id="rlFeed"><div id="rlTrack"></div></div>
-  <div id="rlVid"><div id="rlClip"><div id="rlYT"></div></div></div>
-  <div id="rlTop"><button class="rlbtn" id="rlX" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="m15 5-7 7 7 7"/></svg></button><h2>Reels</h2><span style="width:42px"></span></div>
-  <div id="rlMsg2"></div>
-  <div id="rlBar"><i></i></div>
-</div>
-<script>
-(()=>{
-const rl=document.getElementById('rl'),feed=document.getElementById('rlFeed'),track=document.getElementById('rlTrack'),msg=document.getElementById('rlMsg2'),bar=document.querySelector('#rlBar i'),vl=document.getElementById('rlVid');
-const SRC=['@radio','@top','@trend','@vid','@mix:Discover','@mix:Chill','@mix:Energy','@mix:Replay','@mix:Your'];
-
-const QS=SRC.slice();
-const BAD=/lyric|karaoke|full song|full video|official video|jukebox|comedy|funny|prank|news|vlog|dialogue|shayari|speech|waz|natok|movie scene|gaming|free ?fire|pubg|recipe|tutorial|how to|reaction|challenge|roast|meme|podcast|interview|কমেডি|ওয়াজ|নাটক|খবর|कॉमेडी|शायरी/i;
-const OTHER=/punjabi|panjabi|tamil|telugu|malayalam|kannada|bhojpuri|haryanvi|marathi|gujarati|pakistani|nepali|english song|[\u0a00-\u0aff\u0b00-\u0d7f]/i;
-const TAG=/#\s?shorts?\b/i;
-const KEY='sf_reels_yt5',SK='sf_reels_seen',TK='sf_reels_tried5';
-let SEEN=new Set(LS.get(SK,[])),TRIED=new Set(LS.get(TK,[]));
-const saveSeen=()=>{try{LS.set(SK,[...SEEN].slice(-4000));LS.set(TK,[...TRIED].slice(-3000))}catch(e){}};
-let R=[],ids=new Set(),cur=-1,busy=false,open=false,rp=null,ready=false,shown='',watch=0,st=0,tick=0,turn=Math.floor(Math.random()*QS.length),paused=false;
-const shuf=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
-const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const thumb=id=>`https://i.ytimg.com/vi/${id}/oardefault.jpg`;
-const isShort=id=>new Promise(done=>{
-  const im=new Image(),t=setTimeout(()=>done(false),4000);
-  im.onload=()=>{clearTimeout(t);done(im.naturalHeight>im.naturalWidth)};
-  im.onerror=()=>{clearTimeout(t);done(false)};
-  im.src=thumb(id);
-});
-let seg={s:0,e:0};
-const maybe=v=>v&&v.videoId&&!ids.has(v.videoId)&&!SEEN.has(v.videoId)&&(!v.lengthSeconds||(v.lengthSeconds>=70&&v.lengthSeconds<=600));
-function seedQs(){let all=[];try{all=[...getLiked(),...getHist()].filter(v=>v&&v.videoId&&!v.local)}catch(e){}return shuf(all).slice(0,8).map(v=>'@radio:'+v.videoId)}
-function add(v){
-  const all=(v.title||'')+' '+(v.author||'');
-  if(ids.has(v.videoId)||SEEN.has(v.videoId)||BAD.test(all)||OTHER.test(all))return;
-  ids.add(v.videoId);R.push(v);addSlide(v,R.length-1);
-  if(open&&cur<0)setCur(0);
-  saveQ();
-}
-async function search(q,page){
-  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),20000);
-  try{
-    const res=await fetchSongs(q,page,ctl,false);
-    if(res)res.filter(maybe).forEach(v=>{if(open){v.vert=false;add(v)}});
-  }catch(e){}finally{clearTimeout(t)}
-}
-async function more(){
-  if(busy||!open)return;busy=true;
-  if(!R.length)msg.textContent='Loading…';
-  for(let r=0;r<4&&open&&R.length-Math.max(cur,0)<12;r++){
-    let free=[];[...QS,...seedQs()].forEach(q=>[1,2,3].forEach(p=>{if(!TRIED.has(q+'|'+p))free.push([q,p])}));
-    if(!free.length){TRIED=new Set();QS.forEach(q=>[1,2,3].forEach(p=>free.push([q,p])))}
-    const pick=shuf(free).slice(0,4);
-    pick.forEach(x=>TRIED.add(x[0]+'|'+x[1]));
-    await Promise.all(pick.map(x=>search(x[0],x[1])));
-    saveSeen();
-  }
-  busy=false;
-  msg.textContent=R.length?'':'Could not load reels. Check internet and try again.';
-}
-function saveQ(){try{LS.set(KEY,R.slice(Math.max(cur,0)+1,Math.max(cur,0)+31).map(x=>({videoId:x.videoId,title:x.title,author:x.author,lengthSeconds:x.lengthSeconds,vert:x.vert})))}catch(e){}}
-function addSlide(v,i){
-  const d=document.createElement('div');d.className='rls';
-  d.innerHTML=`<div class="bg" style="background-image:url('${esc(thumb(v.videoId))}')"></div><div class="fr"><img class="th" src="${esc(thumb(v.videoId))}" alt=""></div><div class="tap"></div><div class="pp"><svg width="34" height="34" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></div><div class="cap"><b>${esc(v.author)}</b><p>${esc(v.title)}</p></div>`;
-  {const im=d.querySelector('img.th'),bg=d.querySelector('.bg');
-   im.onload=()=>{if(im.naturalWidth<=120&&!im.dataset.f){im.dataset.f=1;const u=`https://i.ytimg.com/vi/${v.videoId}/hqdefault.jpg`;im.src=u;bg.style.backgroundImage=`url('${u}')`}};
-   im.onerror=()=>{im.style.visibility='hidden'}}
-  d.querySelector('.tap').onclick=()=>{
-    if(!ready||i!==cur)return;
-    const s=rp.getPlayerState();
-    if(s===1){rp.pauseVideo();d.classList.add('paused')}else{rp.playVideo();d.classList.remove('paused')}
-  };
-  track.appendChild(d);
-}
-function makeP(){
-  if(rp)return;
-  if(!(window.YT&&YT.Player)){ensureYTApi();setTimeout(()=>{if(open)makeP()},300);return}
-  rp=new YT.Player('rlYT',{width:'100%',height:'100%',
-    playerVars:{autoplay:1,controls:0,playsinline:1,rel:0,disablekb:1,fs:0,loop:0,modestbranding:1,iv_load_policy:3,cc_load_policy:0},
-    events:{
-      onReady:()=>{ready=true;if(open)play()},
-      onStateChange:e=>{
-        if(!open){rp.stopVideo();return}
-        if(e.data===1){clearTimeout(watch);vl.classList.add('on');msg.textContent='';
-          const d=track.children[cur];if(d)d.classList.remove('paused')}
-        if(e.data===0)next();
-      },
-      onError:()=>{if(open)next()}
-    }
-  });
-}
-function next(){if(R[cur+1])go(1)}
-function play(){
-  const v=R[cur];if(!open||!v||!ready)return;
-  shown=v.videoId;clearTimeout(watch);
-  const L=+v.lengthSeconds||0,s0=L>70?Math.floor(L*(.2+Math.random()*.25)):0;seg=s0?{s:s0,e:s0+(L>150?50:35)}:{s:0,e:0};
-  rp.loadVideoById(seg.e?{videoId:v.videoId,startSeconds:seg.s,endSeconds:seg.e}:{videoId:v.videoId});
-  watch=setTimeout(()=>{if(open&&shown===v.videoId&&rp.getPlayerState()!==1){msg.textContent='Tap to play'}},4000);
-}
-function setCur(i){
-  if(!R[i]||(i===cur&&vl.classList.contains('on')))return;
-  cur=i;vl.classList.toggle('land',!R[i].vert);SEEN.add(R[i].videoId);saveSeen();saveQ();vl.classList.remove('on');bar.style.width='0';msg.textContent='';
-  document.querySelectorAll('.rls.paused').forEach(x=>x.classList.remove('paused'));
-  place(true);
-  if(ready)play();
-  if(R.length-i<10)more();
-}
-let y0=null,dy=0,t0=0,hid=false;
-const H=()=>feed.clientHeight;
-function place(anim){track.style.transition=anim?'transform .32s cubic-bezier(.22,.8,.24,1)':'none';track.style.transform=`translate3d(0,${-Math.max(cur,0)*H()+dy}px,0)`}
-function go(d){
-  const n=cur+d;dy=0;
-  if(!R[n]){place(true);if(hid){hid=false;vl.classList.add('on')}return}
-  hid=false;setCur(n);place(true);
-}
-feed.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;t0=Date.now();hid=false},{passive:true});
-feed.addEventListener('touchmove',e=>{
-  if(y0===null)return;
-  dy=e.touches[0].clientY-y0;
-  if((dy>0&&cur<=0)||(dy<0&&!R[cur+1]))dy/=3;
-  if(Math.abs(dy)>8&&!hid){hid=true;vl.classList.remove('on')}
-  e.preventDefault();place(false);
-},{passive:false});
-function endT(){
-  if(y0===null)return;y0=null;
-  const v=dy/Math.max(1,Date.now()-t0);
-  if((dy<-H()*.16||v<-.45)&&R[cur+1])go(1);
-  else if((dy>H()*.16||v>.45)&&cur>0)go(-1);
-  else{dy=0;place(true);if(hid){hid=false;vl.classList.add('on')}}
-}
-feed.addEventListener('touchend',endT);feed.addEventListener('touchcancel',endT);
-let wl=0;feed.addEventListener('wheel',e=>{e.preventDefault();if(Date.now()-wl<600||Math.abs(e.deltaY)<8)return;wl=Date.now();go(e.deltaY>0?1:-1)},{passive:false});
-addEventListener('resize',()=>{if(open)place(false)});
-function close(){
-  open=false;rl.hidden=true;clearTimeout(watch);clearInterval(tick);
-  try{rp&&rp.stopVideo()}catch(e){}
-  vl.classList.remove('on');track.innerHTML='';R=[];ids=new Set();cur=-1;dy=0;track.style.transform='';document.body.style.overflow='';
-}
-document.getElementById('rlX').onclick=close;
-addEventListener('keydown',e=>{if(open&&e.key==='Escape')close()});
-window.openReels=()=>{
-  try{pauseAny()}catch(e){}
-  open=true;rl.hidden=false;document.body.style.overflow='hidden';
-  makeP();
-  try{shuf(LS.get(KEY,[])).forEach(v=>{if(v&&v.videoId&&!ids.has(v.videoId)&&!SEEN.has(v.videoId)){ids.add(v.videoId);R.push(v);addSlide(v,R.length-1)}});if(R.length)setCur(0)}catch(e){}
-  more();
-  clearInterval(tick);tick=setInterval(()=>{
-    if(!open||!ready)return;
-    try{const d=seg.e?seg.e-seg.s:rp.getDuration(),t=rp.getCurrentTime()-seg.s;if(d&&rp.getPlayerState()===1)bar.style.width=Math.min(100,Math.max(0,t/d*100))+'%'}catch(e){}
-  },250);
-};
-})();
 </script>
 </body>
 </html>
