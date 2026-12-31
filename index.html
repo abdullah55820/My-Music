@@ -1123,6 +1123,11 @@ input[type=range]{width:140px;accent-color:var(--accent)}
 @media (orientation:portrait) and (max-width:767px){
 :root[data-pstyle=ytm] .pbg{display:none}
 :root[data-pstyle=ytm] .pshade{background:linear-gradient(180deg,var(--at,#1a0d0b) 0,var(--ytB,var(--at,#111)) 100%)}
+/* Ambient light: the cover's colours glow softly behind the player */
+@keyframes ambBreath{0%,100%{opacity:.38}50%{opacity:.58}}
+:root[data-pstyle=ytm][data-ytbg=ambient] .player:not(.morph) .pbg{display:block;filter:blur(90px) saturate(180%) brightness(.95);-webkit-filter:blur(90px) saturate(180%) brightness(.95);animation:ambBreath 9s ease-in-out infinite}
+:root[data-pstyle=ytm][data-ytbg=ambient] .pshade{background:linear-gradient(180deg,#000 0,#050505 100%)}
+:root[data-pstyle=ytm][data-ytbg=ambient] .player.morph .pbg{display:block}
 }
 @media (orientation:portrait) and (max-width:767px){
 :root[data-pstyle=ytm] .avbg{background:linear-gradient(180deg,var(--avA,#161618),var(--avB,#101012))!important;filter:none;-webkit-filter:none}
@@ -1429,6 +1434,8 @@ input[type=range]{width:140px;accent-color:var(--accent)}
       <h3>Appearance</h3>
       <div class="row"><div><b>App Design</b></div></div>
       <div class="seg" data-k="pstyle"><button data-v="apple">Apple UI</button><button data-v="ytm">YT Music UI</button></div>
+      <div class="row"><div><b>Player Background</b><small style="display:block;margin-top:2px">YT Music UI: Default or soft Ambient light from the cover</small></div></div>
+      <div class="seg" data-k="ytbg"><button data-v="black">Default</button><button data-v="ambient">Ambient light</button></div>
       <div class="row"><div><b>Country</b><small style="display:block;margin-top:2px">Mix: Hindi + Bangla · Bangla: only Bangla songs, everywhere</small></div></div>
       <div class="seg" data-k="country"><button data-v="both">Mix</button><button data-v="BD">Bangla</button></div>
       <div class="em-only">
@@ -1638,7 +1645,7 @@ function goBack(){
 addEventListener('keydown',e=>{if(e.key==='Escape')goBack()});
 
 /* ---------- SETTINGS ---------- */
-const DEF={theme:'system',accent:'#0a84ff',preset:'auto',gb:20,ga:55,r:16,cols:2,photoTop:'',bgBlur:0,bgDim:0,thumb:'round',anim:'on',labels:'on',font:'system',saver:'off',lyEn:'system',lyBn:'system',pstyle:'ytm',embg:'off',country:'both'};
+const DEF={theme:'system',accent:'#0a84ff',preset:'auto',gb:20,ga:55,r:16,cols:2,photoTop:'',bgBlur:0,bgDim:0,thumb:'round',anim:'on',labels:'on',font:'system',saver:'off',lyEn:'system',lyBn:'system',pstyle:'ytm',ytbg:'black',embg:'off',country:'both'};
 
 const LYEN={
   system:'-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",sans-serif',
@@ -1800,6 +1807,7 @@ function apply(){
   d.dataset.list=(S.cols===4||ymH())?'on':'off';
   d.dataset.cols=S.cols;
   d.dataset.thumb=S.thumb;
+  d.dataset.ytbg=S.ytbg==='ambient'?'ambient':'black';
   d.dataset.pstyle=S.pstyle==='ytm'?'ytm':'apple';
   try{embgSync()}catch(e){}
   try{applyPStyle()}catch(e){}
